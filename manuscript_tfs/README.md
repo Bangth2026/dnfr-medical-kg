@@ -71,5 +71,5 @@ External GPU baselines (BioPathNet, TxGNN) on the same splits: see `../external/
 The BioPathNet GPU pilot reported in the Limitations (two of ten HKG splits, MRR 0.363 and 0.379) was run with
 `../external/DNFR_external_baselines_colab.ipynb` on a Colab T4 and stopped after two splits; it is descriptive only and
 is not in Table III. The DNFR and Soft-Impute values for the same splits are in `../results/hkg_DpS.json`
-(`runs[0..1].methods.dnfr` and `.softimpute`). The per-split BioPathNet result files will be added under
+(`runs[0..1].methods.dnfr` and `.softimpute`). The per-split BioPathNet result files are in
 `../external/results/` (`bpn_hkg_DpS_seed0.json`, `bpn_hkg_DpS_seed1.json`).
