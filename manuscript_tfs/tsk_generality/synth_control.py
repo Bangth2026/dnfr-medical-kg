@@ -6,6 +6,8 @@ import json, sys, time, numpy as np, torch
 sys.path.insert(0, __import__("os").path.dirname(__import__("os").path.abspath(__file__)))
 import tsk_identifiability as T
 T.FAMILY = "ss"
+GRID = lambda: T.GRID if T.FAMILY == "ss" else [g for g in T.HGRID if g > 0]
+STARTS = lambda: [-3.0, -1.0, -0.1] if T.FAMILY == "ss" else [0.1, 1.5, 6.0]
 D, R, K = 3, 4, 3
 
 NTR = 3000
@@ -33,13 +35,13 @@ def run(seed, p_true):
     for regime in ["oracle", "learned"]:
         orc = regime == "oracle"; out = {}
         starts = {}
-        for p0 in [-3.0, -1.0, -0.1]:
+        for p0 in STARTS():
             m = student(Xtr, 1000 * seed + 7, teacher, orc); m.theta.data = torch.tensor(T.theta_of(p0))
             m = T.train_adam(m, Xtr, ytr, Xva, yva, learn_p=True, frozen_mf=orc, epochs=1000)
             starts[str(p0)] = float(T.bounded(m.theta).detach())
         out["learned_p"] = starts
         prof = {}
-        for p in T.GRID:
+        for p in GRID():
             fits = []
             for k in range(2 if orc else 6):
                 m = student(Xtr, 1000 * seed + k, teacher, orc)
@@ -56,6 +58,7 @@ def run(seed, p_true):
 if __name__ == "__main__":
     out = []; fn = sys.argv[2]
     if len(sys.argv) > 3: NTR = int(sys.argv[3])
+    if len(sys.argv) > 4: T.FAMILY = sys.argv[4]
     for p_true in [float(x) for x in sys.argv[1].split(",")]:
         for seed in range(5):
             t = time.time(); r = run(seed, p_true); r["seconds"] = time.time() - t; out.append(r)

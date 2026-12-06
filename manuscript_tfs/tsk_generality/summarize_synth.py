@@ -2,6 +2,7 @@ import json, numpy as np
 import sys
 FN = sys.argv[1] if len(sys.argv) > 1 else "synth"
 R = json.load(open(f"./{FN}.json"))
+PROD = 1.0 if (len(sys.argv) > 2 and sys.argv[2] == "hamacher") else 0.0
 out = {}
 for pt in sorted({r["p_true"] for r in R}):
     rs = [r for r in R if r["p_true"] == pt]
@@ -14,7 +15,7 @@ for pt in sorted({r["p_true"] for r in R}):
             w = [x for x, l in zip(g, L) if l - L.min() <= thr]
             within.append(w); contains.append(pt in w); rng.append(float(L.max() - L.min()))
             resolved.append(int((gaps < 1e-4).sum())); argmin.append(g[int(L.argmin())])
-            excl_prod.append(0.0 not in w)
+            excl_prod.append(PROD not in w)
             for k, v in o["learned_p"].items(): lp.setdefault(k, []).append(v)
         out[f"{pt}_{reg}"] = {"n": len(rs), "within": within, "true_in_set": sum(contains), "product_excluded": sum(excl_prod),
             "argmin": argmin, "range_loss": rng, "resolved": resolved,

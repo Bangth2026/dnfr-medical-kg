@@ -59,3 +59,9 @@ python3 summarize_synth.py synth && python3 summarize_synth.py synth_n300
 ```
 
 Some seeds of the Hamacher wine and breast-cancer profiles were run as separate processes and merged by seed.
+python3 synth_control.py 4,1 synthH.json 3000 hamacher     # Hamacher positive control (Table X)
+python3 synth_control.py 4 synthH_n300.json 300 hamacher
+python3 summarize_synth.py synthH hamacher && python3 summarize_synth.py synthH_n300 hamacher
+```
+
+External GPU baselines (BioPathNet, TxGNN) on the same splits: see `../external/` and its Colab notebook.
