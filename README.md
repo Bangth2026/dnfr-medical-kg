@@ -6,7 +6,7 @@ Concept DOI (all versions, resolves to the latest): [10.5281/zenodo.23879352](ht
 
 Code, derived data and result files for the manuscript
 
-> Truong Hai Bang, Van An Phan Thi. *Which parts of a neuro-fuzzy path reasoner should be learned? A controlled component analysis on medical knowledge graphs.* Submitted to the *Journal of Biomedical Informatics* (release v6.0-jbi of this repository).
+> Hai Bang Truong. *Should a Neuro-Fuzzy Reasoner Learn Its T-Norm? Identifiability of Parametric T-Norms in Differentiable Path Reasoning on Medical Knowledge Graphs.* Submitted to *IEEE Transactions on Fuzzy Systems* (releases v8.0-tfs and later; manuscript in `manuscript_tfs/`). Earlier versions of this work, with a second author, were submitted to other journals (releases up to v7.0-jbi).
 
 DNFR scores a pair of entities by a noisy-OR over metapath-instantiated paths of length two and three. Each edge receives a learned membership (degree-aware, and reading graded evidence where the graph has it), each path is composed with a Schweizer–Sklar t-norm whose parameter is learned per metapath, and each metapath has a learned reliability. Every score decomposes exactly into the contributions of its paths.
 

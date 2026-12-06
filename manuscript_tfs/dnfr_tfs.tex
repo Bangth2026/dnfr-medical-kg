@@ -1,0 +1,534 @@
+\documentclass[journal]{IEEEtran}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{cite}
+\usepackage{microtype}
+\usepackage{url}
+\newtheorem{proposition}{Proposition}
+\newtheorem{remark}{Remark}
+\newcommand{\lt}{\L ukasiewicz}
+\newcommand{\diff}{\textsuperscript{\dag}}
+\newcommand{\eqv}{\textsuperscript{$\approx$}}
+\renewcommand{\arraystretch}{1.05}
+
+\begin{document}
+
+\title{Should a Neuro-Fuzzy Reasoner Learn Its T-Norm? Identifiability of Parametric T-Norms in Differentiable Path Reasoning on Medical Knowledge Graphs}
+
+\author{Hai~Bang~Truong%
+\thanks{H. B. Truong is with the Faculty of Engineering and Computer Science, Saigon International University, Ho Chi Minh City, Vietnam (e-mail: truonghaibang@siu.edu.vn; ORCID 0000-0001-5094-3128). Corresponding author.}%
+\thanks{Supplementary material, code and result files are available at https://github.com/Bangth2026/dnfr-medical-kg and https://doi.org/10.5281/zenodo.23879352.}}
+
+\markboth{IEEE Transactions on Fuzzy Systems}{Truong: Should a Neuro-Fuzzy Reasoner Learn Its T-Norm?}
+
+\maketitle
+
+\begin{abstract}
+Neuro-fuzzy systems often learn the parameter of a t-norm family jointly with membership functions and weights, and the learned operator is then read as a property of the problem. We ask whether the training objective determines such a parameter, in a differentiable neuro-fuzzy path reasoner for medical knowledge graphs, in which degree-discounting edge memberships, a Schweizer--Sklar t-norm learned per relation pattern and a noisy-OR over paths can each be fixed or removed. We show that for non-positive parameters the Schweizer--Sklar t-norm is the product t-norm applied to transformed memberships, so learned memberships can absorb much of the operator. On drug repurposing and disease--symptom prediction in Hetionet and in a graph learned from 273,174 emergency-department records, with ten splits per task and a pre-specified decision rule, aggregating all paths raised mean reciprocal rank by 0.08--0.10 and hub discounting by 0.02--0.16, whereas a learned t-norm gave no consistent gain over the product. Converged profiles of the training loss located the parameter within wide or disjoint intervals that moved between splits and missed the value preferred by validation accuracy; selecting the operator on validation data improved the graded graph by 0.019. Degree-weighted path counts were at least as accurate. A Takagi--Sugeno--Kang classifier with Schweizer--Sklar or Hamacher t-norms was equally unidentified on three benchmarks, while on data from a teacher with a known t-norm the procedure excluded the product with 3000 samples and returned wide intervals with 300. Learned t-norm parameters should be checked for identifiability and treated as hyperparameters, not interpreted.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Parametric t-norms, neuro-fuzzy systems, identifiability, explainable knowledge graph reasoning.
+\end{IEEEkeywords}
+
+\section{Introduction}
+\IEEEPARstart{T}{he} choice of a triangular norm (t-norm) decides how a fuzzy system combines the degrees to which several conditions hold \cite{zadeh1965,klement2000}. It is not a cosmetic choice: on a chain of three relations of strength 0.3, the minimum returns 0.3, the product 0.027 and the \lt{} t-norm 0. Parametric families such as those of Hamacher, Frank and Schweizer--Sklar contain the classical operators as special cases, and since the work of Batyrshin and Kaynak \cite{batyrshin1999} and of Rutkowski and Cpa{\l}ka \cite{rutkowski2003,rutkowski2005} their parameters have been tuned or learned by gradient descent together with membership functions and rule weights. Gradient learning of membership and consequent parameters goes back to ANFIS \cite{jang1993}, and end-to-end training of fuzzy systems has since become routine \cite{wu2020mbgd,li2025wavtsk,zhou2026artmap}, and a learned operator is easily read as a finding about the problem: the data ``preferred'' a near-minimum or a near-product conjunction.
+
+That reading assumes that the training objective determines the parameter. Two reasons to doubt it are visible already in flexible neuro-fuzzy systems, where a weight and a t-norm parameter can both raise or lower the firing strength of a rule \cite{rutkowski2003}. If memberships can compensate for the operator, the parameter may be structurally redundant; and if the objective is a surrogate, such as a softmax loss for a ranking task, it may barely register changes that matter for the task. Identifiability analysis, developed for dynamical models \cite{raue2009}, separates these cases, but we are not aware of its use for learned t-norms. Interpretability claims about fuzzy systems have been criticized for exactly this kind of overreach \cite{mendel2021xai}.
+
+We study the question where the operator is consequential and the data are real: multi-hop link prediction over medical knowledge graphs. Hetionet integrates 29 public resources into a graph of 47,031 nodes and 2,250,197 edges \cite{himmelstein2017}, and a new drug--disease or disease--symptom relation must be inferred by chaining intermediate ones. Path-based methods relate each prediction to the paths behind it \cite{himmelstein2017,meilicke2019,yang2017,das2018,hu2026biopathnet}, the traceable evidence that reviews of explainable clinical AI ask for \cite{amann2020}, and fuzzy knowledge graph reasoning has become an active topic in this journal \cite{zhang2023fuzzyrdf,an2024fewshot,wang2025multihop}. Yet in most of these methods the operator that composes evidence along a path is fixed in advance: path counts and rule learners multiply, fuzzy query answering uses fixed connectives \cite{zhu2022gnnqe,chen2022fuzzqe}, and clinical fuzzy systems have used max--min composition since Sanchez \cite{sanchez1979}.
+
+We built Differentiable Neuro-Fuzzy Reasoning (DNFR) as an instrument for the question, not as a proposed predictor. Each of its components can be switched off or fixed: an edge membership that discounts hub nodes and reads graded evidence, a Schweizer--Sklar t-norm learned per metapath, and a noisy-OR over paths. We ask which components deserve to be learned (RQ1, RQ2), whether the training objective determines the t-norm parameter within a split and across splits (RQ3), and which properties of the explanations come from fuzzy composition and which from additivity (RQ4). The contributions are as follows.
+\begin{enumerate}
+\item A structural analysis (Section~\ref{sec:props}): for non-positive parameters the Schweizer--Sklar t-norm equals the product of transformed memberships, which explains why memberships and operator substitute for each other; and any additive path model with non-negative terms has an exact, non-negative edge-level Shapley attribution, whether or not it is fuzzy.
+\item A practical identifiability protocol for a learned t-norm (restarts, an unbounded parameterization, converged profiles reported with the disagreement between optimization chains, single-parameter profiles, and comparison with held-out accuracy), applied on two graphs and to a TSK classifier, and validated on data from teachers with known Schweizer--Sklar and Hamacher parameters, which show when it recovers a non-product operator and when 300 samples or learned memberships make the operator unrecoverable.
+\item A controlled component analysis on three tasks from two medical graphs with ten splits each, and a generality check on a standard TSK classifier, under one decision rule for difference and equivalence, against degree-only, path-count, rule, completion and learned-operator baselines.
+\item An ablation of the evidence through the target relation, with disease- and compound-centered splits, which shows what the accuracy of every path method on curated drug-repurposing graphs rests on.
+\end{enumerate}
+Code, tests and all result files are released.
+
+\section{Background and Related Work}
+\subsection{Parametric t-norms and learned operators}
+Hamacher, Frank and Schweizer--Sklar families span the classical t-norms with one parameter \cite{klement2000}. Batyrshin and Kaynak proposed parametric classes of conjunction and disjunction operations for fuzzy modeling and tuned their parameters to data \cite{batyrshin1999}. Rutkowski and Cpa{\l}ka learned t-norm parameters together with weights in flexible neuro-fuzzy systems \cite{rutkowski2003} and introduced adjustable quasi-triangular norms whose parameters are learned in the same way \cite{rutkowski2005}. Gradient training of Takagi--Sugeno--Kang (TSK) systems has been made robust with regularization and DropRule \cite{wu2020mbgd}, and recent fuzzy networks learn feature extractors or the whole inference structure end to end \cite{li2025wavtsk,zhou2026artmap}. In differentiable fuzzy logic, van Krieken et al. analyzed how operators shape gradients \cite{vankrieken2022}, Giannini et al. derived loss functions from t-norms \cite{giannini2023}, logic tensor networks and logical neural networks learn inside fuzzy connectives \cite{badreddine2022,riegel2020}, and a discrete choice among operators can be relaxed with Gumbel-softmax \cite{jang2017}. These works ask which operator trains well or fits best, and interpretability studies of fuzzy rule-based systems measure the complexity and semantic consistency of rule bases \cite{gacto2011,mendel2021xai}; neither asks whether a learned operator parameter is determined by the data. We ask exactly that, once everything else is learned too. Table~\ref{tab:pos} summarizes the positioning.
+
+\begin{table}[t]
+\centering
+\caption{Positioning: How the Composition Operator Is Treated}
+\label{tab:pos}
+\scriptsize
+\setlength{\tabcolsep}{2pt}
+\begin{tabular}{@{}p{0.38\columnwidth}p{0.33\columnwidth}p{0.22\columnwidth}@{}}
+\toprule
+Work & Operator & Identifiability checked\\
+\midrule
+Parametric conjunctions \cite{batyrshin1999} & parametric family, tuned & no\\
+Flexible NFS, quasi-t-norms \cite{rutkowski2003,rutkowski2005} & learned with weights & no\\
+Differentiable fuzzy logic \cite{vankrieken2022,giannini2023} & compared across fixed choices & no\\
+DWPC, rules, NeuralLP \cite{himmelstein2017,meilicke2019,yang2017} & product (implicit) & n/a\\
+GNN-QE, FuzzQE \cite{zhu2022gnnqe,chen2022fuzzqe} & fixed fuzzy connectives & n/a\\
+NBFNet, BioPathNet \cite{zhu2021nbfnet,hu2026biopathnet} & learned neural operator & no\\
+This work & Schweizer--Sklar, learned per metapath, and fixed variants & yes (Procedure 1)\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Fuzzy and path-based reasoning on knowledge graphs}
+Degree-weighted path counts (DWPC) with logistic regression predicted drug repurposing on Hetionet \cite{himmelstein2017}, descending from the Path Ranking Algorithm \cite{lao2010}. Rule learners such as AnyBURL \cite{meilicke2019}, NeuralLP and DRUM \cite{yang2017,sadeghian2019}, reinforcement-learning walkers \cite{das2018,liu2020}, Neural Bellman--Ford networks (NBFNet) \cite{zhu2021nbfnet} and BioPathNet \cite{hu2026biopathnet} return explicit evidence. Fuzzy query answering composes learned projections with fixed connectives \cite{zhu2022gnnqe,chen2022fuzzqe}, uncertain graph embeddings encode graded edges geometrically \cite{chen2019ukg}, and recent work in this journal embeds fuzzy RDF and temporal graphs \cite{zhang2023fuzzyrdf,an2024fewshot} and reasons over multi-hop fuzzy event graphs with soft logical rules \cite{wang2025multihop}. In all of these the composition operator is a product, implicit in counting or matrix multiplication, a t-norm chosen by the authors, or a neural function without a fuzzy reading. Medical graphs add two hazards: node degree alone predicts much of what link predictors recover \cite{bonner2022,zietz2024}, and random splits overstate drug-repurposing accuracy \cite{kim2023,briere2025}.
+
+\subsection{Identifiability}
+Raue et al. distinguish structural non-identifiability, a redundancy that holds for any data, from practical non-identifiability, where the profile of the objective in one parameter, with all others re-optimized, is too flat for the data to fix it \cite{raue2009}. Among the works cited above, none learns a t-norm parameter per metapath of a link predictor or reports a profile of the objective in it; the review is not systematic, and the claim is limited to these works.
+
+\section{Differentiable Neuro-Fuzzy Reasoning}
+\subsection{Problem setting}
+A medical knowledge graph $G=(V,E)$ has typed nodes and typed edges $e=(u,r,v)$; some edges carry a graded weight $w_e\in(0,1]$. A query asks for the tails of a target relation $r^*$ given a head $h$. A metapath $m$ is a sequence of relation types, traversed in either direction, from the head type to the tail type; a path $\pi$ instantiates $m$ with distinct nodes. We use metapaths of length two and three. When a pair is held out, every edge between its two nodes is removed, whatever its relation (leave-dyad-out), so that a held-out treatment cannot be recovered from a palliation edge between the same nodes.
+
+\subsection{Model}
+DNFR scores a pair $(h,t)$ in four steps (Fig.~\ref{fig:dnfr}). Each traversed edge $e=(u\to v)$ of relation $r$ receives the membership
+\begin{equation}
+\begin{split}
+\mu(e)&=\sigma\big(z_r(e)/\tau\big),\\
+z_r(e)&=a_r-b_r\ell_{\mathrm{out}}(u)-c_r\ell_{\mathrm{in}}(v)+g_r\,\mathrm{logit}(w_e),
+\end{split}
+\label{eq:mu}
+\end{equation}
+with $\ell=\log(1+\text{degree in } r)$, $\sigma$ the logistic function, $a_r,b_r,c_r,g_r$ learned per relation and direction, and $\tau=1$ unless annealed. Positive $b_r,c_r$ discount edges at hubs, as the damping exponent of DWPC does \cite{himmelstein2017}, with a learned strength. The strength of a path of length $L$ is the Schweizer--Sklar t-norm \cite{klement2000} with a parameter $p_m$ learned for its metapath,
+\begin{equation}
+\begin{split}
+T_p(\mu_1,\dots,\mu_L)&=\Big[\max\Big(0,\textstyle\sum_i\mu_i^{\,p}-(L-1)\Big)\Big]^{1/p},\\
+T_0(\mu_1,\dots,\mu_L)&=\textstyle\prod_i\mu_i .
+\end{split}
+\label{eq:ss}
+\end{equation}
+By default $p_m=6\sigma(\theta_m)-5\in(-5,1)$, initialized at $-0.1$. Paths are combined by a noisy-OR with reliability $\omega_m$ per metapath and leak $\beta_0$,
+\begin{equation}
+P(h,t)=1-(1-\beta_0)\prod_{\pi\in\Pi(h,t)}\big(1-\omega_{m(\pi)}T(\pi;p_{m(\pi)})\big)^{\kappa_\pi},
+\label{eq:nor}
+\end{equation}
+with $\kappa_\pi=1$ in DNFR. Up to the leak, (\ref{eq:nor}) is the probabilistic-sum t-conorm $S_P(x_1,\dots,x_k)=1-\prod_j(1-x_j)$ of the weighted path strengths $x_\pi=\omega_mT(\pi)$, so DNFR is a fuzzy relational composition of conjunction along paths (t-norm) and disjunction across paths (t-conorm); the max-path ablation of Section~\ref{sec:design} replaces $S_P$ by the maximum. Thus $-\log(1-P)$ is a sum of path terms $s_\pi=-\kappa_\pi\log(1-\omega_mT(\pi))$, and each path's share is an exact decomposition of the score.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.92\textwidth]{fig1_dnfr.png}
+\caption{Differentiable Neuro-Fuzzy Reasoning in four steps. (1) Paths of length two and three between a query pair are grouped by metapath, after every edge between the two nodes has been removed. (2) Each edge receives a learned membership that discounts high-degree endpoints and reads graded evidence when the graph has it. (3) A Schweizer--Sklar t-norm with a parameter learned per metapath composes memberships along each path; the maximum with 0 is active only for $p>0$. (4) A noisy-OR weighted by metapath reliability combines paths, so that the score is a sum of path terms.}
+\label{fig:dnfr}
+\end{figure*}
+
+\subsection{Structural properties}
+\label{sec:props}
+\begin{proposition}[Family and nilpotent range]
+\label{prop:family}
+$T_p\to\min$ as $p\to-\infty$, $T_{-1}$ is the Hamacher product $xy/(x+y-xy)$, $T_p\to T_0$ as $p\to0$, and $T_1$ is the \lt{} t-norm. For $p>0$, a path with $\sum_i\mu_i^p\le L-1$ has strength exactly zero and zero gradient with respect to every parameter.
+\end{proposition}
+The first part is classical \cite{klement2000}; the second follows from the maximum in (\ref{eq:ss}). It implies that a nilpotent operator trained from small initial memberships may never receive a gradient (Section~\ref{sec:ident}).
+
+\begin{proposition}[Isomorphism to the product]
+\label{prop:iso}
+For $p<0$ let $\varphi_p(x)=\exp\{(x^p-1)/p\}$, an increasing bijection of $(0,1]$ with $\varphi_p(1)=1$ and $\varphi_p(x)\to x$ as $p\to0$. Then
+\begin{equation}
+T_p(\mu_1,\dots,\mu_L)=\varphi_p^{-1}\Big(\textstyle\prod_i\varphi_p(\mu_i)\Big).
+\label{eq:iso}
+\end{equation}
+\end{proposition}
+\begin{proof}
+$f_p(x)=(1-x^p)/p$ is an additive generator of $T_p$ for $p<0$: $f_p^{-1}(z)=(1-pz)^{1/p}$ and $f_p^{-1}\big(\sum_if_p(\mu_i)\big)=(1-L+\sum_i\mu_i^p)^{1/p}=T_p(\mu)$; for $p<0$ the sum exceeds $L-1$, so the maximum in (\ref{eq:ss}) is inactive. With the multiplicative generator $\varphi_p=\exp(-f_p)$, sums of $f_p$ become products of $\varphi_p$, which gives (\ref{eq:iso}).
+\end{proof}
+This is an instance of the representation of strict Archimedean t-norms by the product \cite{klement2000}; we checked (\ref{eq:iso}) numerically to relative error $<10^{-13}$ for $p\in[-5,-0.01]$. Its consequence for learning is what matters here. Within a metapath, the ranking of paths under $T_p$ equals their ranking under the product applied to the memberships $\varphi_p(\mu)$, and a sigmoid of a linear function of log-degree, as in (\ref{eq:mu}), can approximate many such reparameterized memberships. The remaining difference, the outer map $\varphi_p^{-1}$ inside the noisy-OR, is partly absorbed by the reliabilities $\omega_m$. The model is therefore close to structurally redundant in $(\mu,p)$ whenever memberships are learned, and identifiability of $p$ can only come from what $\mu$ and $\omega$ cannot imitate. Section~\ref{sec:components} tests this by freezing the memberships.
+
+\begin{proposition}[Exact edge-level Shapley attribution]
+\label{prop:shap}
+Let a score be $S=\sum_\pi s_\pi\prod_{e\in\pi}\mathbb{1}[e\text{ present}]$ with fixed $s_\pi\ge0$, as in (\ref{eq:nor}) with memberships held fixed. The Shapley value of fact $e$ in the game whose players are the facts on the pair's paths is $\phi_e=\sum_{\pi\ni e}s_\pi/L_\pi$; it is non-negative and $\sum_e\phi_e=S$.
+\end{proposition}
+\begin{proof}
+Each term is $s_\pi$ times the unanimity game on the edges of $\pi$, whose Shapley value is $1/L_\pi$ for each of its $L_\pi$ players; the Shapley value is linear in the game.
+\end{proof}
+Nothing in Proposition~\ref{prop:shap} depends on the t-norm: any additive path model with non-negative terms, including a linear DWPC model with non-negative coefficients, has the same exact attribution. Path shares, by contrast, count a fact once for every path through it.
+
+\subsection{Training and refinements}
+For each training query we minimize the cross-entropy of a softmax over the logits of $P(h,t)$ for all candidate tails, excluding the head's other training tails (filtered softmax), computed exactly over all pairs with a path. Gradients are accumulated metapath by metapath in two passes, which bounds memory by the largest metapath. We use Adam (learning rate 0.1) for at most 400 full-batch epochs, evaluate validation mean reciprocal rank (MRR) every five epochs, stop after ten evaluations without improvement and keep the best parameters. An L2 penalty $\lambda\|\theta-\theta_0\|^2$ ($\lambda=10^{-3}$) acts on the t-norm parameters; Section~\ref{sec:design} also trains without it. Four refinements each replace one simplifying assumption and reduce to DNFR for one parameter value (Supplementary Section~S5): (R1) overlap-aware aggregation discounts the weaker of two paths through the same interior node; (R2) a discrete choice among the product, minimum and Hamacher product per metapath by Gumbel-softmax \cite{jang2017}; (R3) an information-content discount \cite{resnik1995} replaces degree; (R4) membership annealing lowers $\tau$ from 2 to 0.5 over 100 epochs.
+
+\section{Experimental Design}
+\label{sec:design}
+\subsection{Tasks and data}
+Table~\ref{tab:tasks} lists the tasks. Hetionet v1.0 \cite{himmelstein2017} supplies compound--treats--disease (CtD) and disease--presents--symptom (DpS). The health knowledge graph (HKG) of Rotmensch et al. was learned from 273,174 emergency-department visits \cite{rotmensch2017}; each of its 3,704 disease--symptom edges carries the noisy-OR importance $w_e=1-f$, with $f$ the estimated probability that the disease fails to produce the symptom (median 0.021), so it tests the composition of graded evidence learned from records. PrimeKG \cite{chandak2023} is a descriptive fourth task with two splits. Metapaths with more than five million paths, the most hub-dominated, were excluded for all path methods (4 of 134 on CtD, 31 of 82 on PrimeKG), so PrimeKG accuracies are lower bounds.
+
+\begin{table}[t]
+\centering
+\caption{Tasks, Graphs and Path Sets. Parameters: Trainable Parameters of DNFR / DWPC-LR}
+\label{tab:tasks}
+\footnotesize
+\setlength{\tabcolsep}{2.2pt}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+Task & Pos. & Heads & Cand. & Metapaths & Paths (M) & Params\\
+\midrule
+Hetionet CtD & 755 & 387 & 137 & 130/134 & 29.2 & 354/131\\
+Hetionet DpS & 3,357 & 133 & 438 & 17/17 & 7.0 & 80/18\\
+PrimeKG drug--dis. & 9,388 & 1,801 & 17,080 & 51/82 & 45.8 & 169/52\\
+HKG (graded) & 3,704 & 156 & 330 & 1/1 & 3.1 & 11/2\\
+\bottomrule
+\end{tabular}
+\\[2pt]\parbox{\columnwidth}{\scriptsize Hetionet: 47,031 nodes, 2,250,197 edges. PrimeKG: 129,375 nodes, 2,511,974 edges after removing anatomy--protein expression edges. HKG: 486 nodes, 3,704 edges. Random splits: 10, 10, 2 and 10.}
+\end{table}
+
+\subsection{Variants and baselines}
+\emph{Fixed operators} (product, minimum, Hamacher, \lt) share the membership, aggregation and training of DNFR. \emph{Fixed $p$ selected on validation}: one shared $p$ from a grid ($-4,-2,-1,-0.5,0.5$ and the product; $-2,-1,-0.5$ and the product on CtD) is kept per split by validation MRR. \emph{Ablations} change one component: a shared $p$; no degree terms; degree terms fixed at 0.4 (with the product, DWPC-like); the strongest path instead of noisy-OR (max-path); binary edges on HKG; and memberships frozen at their initial values. \emph{Baselines}: a uniformly random ranker (expected MRR $H_n/n$ for $n$ candidates); popularity; the degree-preserving edge prior \cite{zietz2024}; DWPC with damping 0.4 and L2 logistic regression (DWPC-LR) \cite{himmelstein2017}, also with degree and prior features; two DWPC controls that separate model from objective (the same features trained with DNFR's filtered softmax, and a linear model in untransformed DWPC with non-negative coefficients and the same softmax); AnyBURL \cite{meilicke2019}; truncated SVD and Soft-Impute \cite{mazumder2010} on the target relation; and a compact CPU NBFNet \cite{zhu2021nbfnet} on the two disease--symptom graphs. BioPathNet and TxGNN \cite{hu2026biopathnet,huang2024txgnn} need GPU training; only a two-split pilot of BioPathNet on HKG was run (Section~\ref{sec:limits}).
+
+\subsection{Identifiability protocol}
+\label{sec:protocol}
+We restarted training from $p_0=-2,-1,-0.1,0.5$ with and without the penalty, used an unbounded parameter $p_m=\theta_m$, and trained 400 epochs without early stopping. On HKG and Hetionet DpS we computed converged profiles: a shared $p$ fixed on a grid ($-5$ to $0$ on HKG, extended to $p>0$ by warm starts; $-20$ to $0.25$ on Hetionet), all other parameters fitted by L-BFGS until the gradient norm fell below $10^{-5}$ or the loss changed by less than $10^{-9}$. Because the objective is not convex in the other parameters, each point was fitted by two to eight warm-start chains; the profile takes the lowest loss, and a point is \emph{resolved} when the two best chains agree within $10^{-4}$ nat, about a seventh of the profile-likelihood threshold $\chi^2_{0.95,1}/(2N)$. On Hetionet DpS we also profiled the parameters of the two metapaths that carry most of DNFR's evidence one at a time. Procedure~1 states the protocol in a form that applies to any learned operator.
+
+\begin{table}[t]
+\centering
+\fbox{\begin{minipage}{0.95\columnwidth}\footnotesize
+\textbf{Procedure 1.} Checking whether a learned t-norm parameter is identified.\\[2pt]
+\textbf{Input:} model with operator parameter $p$ and other parameters $\Theta$; training loss $\mathcal{L}$; held-out metric $M$; random splits.
+\begin{enumerate}\setlength{\itemsep}{1pt}
+\item \emph{Structure.} Freeze $\Theta$ (memberships, weights) and compare learned $p$ with a fixed operator; a gain that appears only when $\Theta$ is frozen indicates substitution (Proposition~\ref{prop:iso}).
+\item \emph{Restarts.} Train from several $p_0$ without a penalty towards $p_0$, with bounded and unbounded parameterizations; record final $p$ and $M$.
+\item \emph{Converged profile.} For $p$ on a grid, fit $\Theta$ to convergence by several warm-start chains; keep the lowest loss and flag points where the two best chains differ by more than a tolerance well below $\chi^2_{0.95,1}/(2N)$.
+\item \emph{Read the profile.} Within a split: is the set within the threshold narrow, wide or disjoint? Across splits: does the minimizer move?
+\item \emph{Compare with the metric.} Evaluate $M$ on held-out data at the profiled fits; if its maximizer lies outside the loss threshold, select $p$ on held-out data.
+\item \emph{Calibrate (if the profile is wide).} Repeat steps 3--4 on data from a teacher with a known non-default operator and the same $N$; if that operator is not recovered either, the data cannot identify $p$ (Section~\ref{sec:control}).
+\end{enumerate}
+\textbf{Output:} report $p$ as identified only if 2--5 agree; otherwise treat it as a hyperparameter and do not interpret it.
+\end{minipage}}
+\end{table}
+
+\subsection{Evaluation and decision rule}
+Positive pairs were split 80/10/10 at random. On CtD we also held out every indication of a test disease (disease-centered) or of a test compound (compound-centered), 10 splits each, and retrained without the 33 of 130 metapaths that contain the treats relation. Each test tail is ranked among all candidates after removing the head's other known tails (ties at the mean rank). For each comparison we report the mean MRR difference over splits, a paired bootstrap interval over test queries stratified by split, the number of splits with the same sign, and the corrected resampled $t$-test \cite{nadeau2003} with Holm adjustment \cite{holm1979} within families defined by research question. With a margin of $\pm0.01$ MRR, a difference is \emph{equivalent} ($\approx$) when both 90\% intervals, corrected-$t$ and bootstrap, lie inside the margin; \emph{different} (\dag) when the adjusted $p$-value is below 0.05 and the 95\% bootstrap interval excludes zero on the same side; and \emph{inconclusive} otherwise. A change of 0.01 moves one correct answer in fifty from rank 1 to rank 2. Explanations are evaluated on the seed-0 split by deleting leading paths, random paths and share-matched random paths within a pair, and by removing the fact with the largest Shapley share (Proposition~\ref{prop:shap}) from the graph and re-ranking every candidate without retraining. All experiments ran on a shared two-core CPU with 8 GB of memory.
+
+\section{Results}
+\subsection{Accuracy (RQ1)}
+Table~\ref{tab:mrr} gives test MRR. Degree alone explained little, and every path method was far above chance. DWPC-LR was at least as accurate as DNFR on the three tasks with ten splits: DNFR minus DWPC-LR was $+0.005$ $[-0.016,+0.025]$ on CtD (inconclusive), and DWPC-LR was ahead by 0.016 and 0.021 on Hetionet DpS and HKG (different). The objective does not explain the gap: trained with DNFR's filtered softmax, DWPC changed by $+0.005$ $[+0.000,+0.008]$ on DpS (equivalent), and the linear non-negative DWPC was ahead of DNFR by 0.025 $[+0.019,+0.031]$ (10/10 splits, different). Soft-Impute on the target relation alone led on the dense HKG (0.352). The compact NBFNet, with about ten thousand parameters, did not differ from DNFR under our rule (HKG $-0.001$; DpS $+0.021$, ahead on 9 of 10 splits).
+
+\begin{table}[t]
+\centering
+\caption{Test MRR (Mean $\pm$ SD Over Random Splits)}
+\label{tab:mrr}
+\footnotesize
+\setlength{\tabcolsep}{1.4pt}
+\begin{tabular}{@{}lllll@{}}
+\toprule
+Method & Het.\ CtD & Het.\ DpS & PrimeKG & HKG\\
+\midrule
+DNFR (learned $p$/metapath) & .599$\pm$.047 & .224$\pm$.021 & .659$\pm$.005 & .311$\pm$.018\\
+DNFR + R1--R4 & .576$\pm$.039 & .204$\pm$.016 & -- & .315$\pm$.025\\
+Product (fixed) & .602$\pm$.046 & .220$\pm$.028 & .669$\pm$.005 & .305$\pm$.015\\
+Hamacher (fixed) & .575$\pm$.063 & .226$\pm$.018 & .664$\pm$.007 & .300$\pm$.016\\
+Fixed $p$, validation & .603$\pm$.042 & .236$\pm$.016 & -- & .324$\pm$.016\\
+DWPC-LR & .594$\pm$.049 & .240$\pm$.017 & .589$\pm$.010 & .331$\pm$.013\\
+DWPC, softmax & -- & .245$\pm$.015 & -- & .331$\pm$.013\\
+Linear DWPC $\ge0$, softmax & -- & .249$\pm$.018 & -- & .331$\pm$.013\\
+AnyBURL & .478$\pm$.043 & .153$\pm$.014$^5$ & -- & .266$\pm$.012$^5$\\
+NBFNet (compact) & -- & .245$\pm$.018 & -- & .310$\pm$.021\\
+Soft-Impute & .262$\pm$.026 & .236$\pm$.024 & .627$\pm$.022 & .352$\pm$.016\\
+Truncated SVD & .278$\pm$.037 & .198$\pm$.019 & .495$\pm$.016 & .328$\pm$.020\\
+Edge prior & .090$\pm$.012 & .064$\pm$.008 & -- & .134$\pm$.011\\
+Popularity & .205$\pm$.020 & .072$\pm$.011 & .041$\pm$.002 & .141$\pm$.013\\
+Random ranker & .041 & .016 & .0006 & .021\\
+\bottomrule
+\end{tabular}
+\\[2pt]\parbox{\columnwidth}{\scriptsize Splits: 10, 10, 2 (descriptive), 10; superscript: fewer splits. MRR is not comparable across columns. On HKG, with one metapath, all DWPC models rank identically. Hits@$k$, intervals, tuned NBFNet and every variant: Supplementary Tables S1--S4, S23 and S27.}
+\end{table}
+
+\subsection{What each learned component adds (RQ2)}
+\label{sec:components}
+Table~\ref{tab:comp} isolates the components. Keeping only the strongest path lowered MRR by 0.083, 0.096 and 0.083 on CtD, DpS and HKG (10/10 splits each, different): in fuzzy terms, the probabilistic-sum t-conorm beat the maximum t-conorm, because the number of routes carries information that the best route does not. Removing the degree terms lowered MRR by 0.162, 0.020, 0.064 and 0.072, with the same sign on every split. A learned discount beat the fixed DWPC value 0.4 only on HKG ($+0.057$), and reading graded weights added $+0.011$.
+
+A $p$ learned per metapath was not consistently better than fixed members of its own family: against the product the differences were $-0.003$, $+0.003$, $-0.009$ and $+0.006$, against the Hamacher product $+0.024$, $-0.002$, $-0.005$ and $+0.010$, all inconclusive. (The $+0.024$ rests largely on one split in which the Hamacher run stopped in a poorer optimum; without it, $+0.007$.) The operator mattered when the memberships could not move. With memberships frozen, learning $p$ improved on the product by $+0.056$ $[+0.049,+0.063]$ on HKG, and learning the memberships instead improved it by $+0.121$. This is the substitution that Proposition~\ref{prop:iso} predicts: once memberships are free, they absorb most of what the operator can do.
+
+\begin{table*}[t]
+\centering
+\caption{What Each Learned Component Adds: Difference in Test MRR (With Minus Without), 95\% Paired Bootstrap Interval, and Splits With a Positive Difference. \dag: Different; $\approx$: Equivalent Within $\pm0.01$; No Mark: Inconclusive (Holm Within Each Task)}
+\label{tab:comp}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lllll@{}}
+\toprule
+Component & Hetionet CtD & Hetionet DpS & PrimeKG & HKG (graded)\\
+\midrule
+\multicolumn{5}{@{}l}{\emph{A. Components, learned memberships}}\\
+Noisy-OR instead of the strongest path & $+.083$ [$+.064$, $+.102$] 10/10\dag & $+.096$ [$+.087$, $+.104$] 10/10\dag & -- & $+.083$ [$+.074$, $+.092$] 10/10\dag\\
+Degree terms instead of none & $+.162$ [$+.139$, $+.184$] 10/10\dag & $+.020$ [$+.015$, $+.025$] 10/10\dag & $+.064$ [$+.051$, $+.076$] 2/2 & $+.072$ [$+.063$, $+.082$] 10/10\dag\\
+Learned instead of fixed degree terms & $-.004$ [$-.016$, $+.008$] 5/10 & $-.012$ [$-.016$, $-.007$] 2/10 & $-.004$ [$-.013$, $+.005$] 0/2 & $+.057$ [$+.048$, $+.066$] 10/10\dag\\
+Graded edge weights instead of binary & -- & -- & -- & $+.011$ [$+.004$, $+.017$] 8/10\\
+\multicolumn{5}{@{}l}{\emph{B. t-norm}}\\
+Learned $p$ per metapath vs.\ product & $-.003$ [$-.013$, $+.007$] 5/10 & $+.003$ [$-.000$, $+.007$] 6/10 & $-.009$ [$-.016$, $-.002$] 0/2 & $+.006$ [$+.001$, $+.010$] 8/10\\
+Learned $p$ per metapath vs.\ Hamacher & $+.024$ [$+.007$, $+.041$] 7/10 & $-.002$ [$-.008$, $+.003$] 4/10 & $-.005$ [$-.011$, $+.001$] 1/2 & $+.010$ [$+.005$, $+.015$] 9/10\\
+Learned $p$ per metapath vs.\ one shared $p$ & $+.010$ [$-.002$, $+.023$] 7/10 & $-.007$ [$-.013$, $-.001$] 1/5 & $-.012$ [$-.019$, $-.006$] 0/2 & --\\
+Hamacher vs.\ product & $-.027$ [$-.044$, $-.010$] 4/10 & $+.006$ [$+.000$, $+.011$] 6/10 & $-.005$ [$-.010$, $+.000$] 0/2 & $-.004$ [$-.011$, $+.002$] 2/10\\
+\multicolumn{5}{@{}l}{\emph{C. Memberships frozen at their initial values}}\\
+Learned $p$ per metapath vs.\ product & $-.005$ [$-.018$, $+.008$] 5/10 & $+.015$ [$+.010$, $+.020$] 9/10 & -- & $+.056$ [$+.049$, $+.063$] 10/10\dag\\
+Product: learned vs.\ frozen memberships & $+.013$ [$-.002$, $+.028$] 8/10 & $+.004$ [$-.001$, $+.010$] 7/10 & -- & $+.121$ [$+.111$, $+.131$] 10/10\dag\\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\subsection{Refinements and validation selection (RQ2)}
+Of the 14 add-one comparisons of the refinements (Table~\ref{tab:ref}), none showed a gain under our rule, one was equivalent and 13 were inconclusive. Membership annealing (R4) had the most consistent positive estimates although saturation, its target, was rare (0.9\% and 0.3\% of memberships above 0.99). R3 lost 0.046 on HKG because its feature had about half the spread of degree; matched in standard deviation it changed MRR by $-0.003$. The combination was less accurate than DNFR on DpS. The discrete operator choice (R2), which would be expected to help if a continuous parameter were hard to locate on a flat loss, changed nothing detectable. Selecting a fixed shared $p$ on validation data differed from the product by $+0.001$ on CtD (equivalent), $+0.016$ on DpS and $+0.019$ $[+0.014,+0.025]$ on HKG (different); on HKG the grid value chosen was $-0.5$ in 6 splits, $-2$ in 3 and $-4$ in 1. On DpS validation chose the product itself on four splits and the gain came from splits on which the early-stopped product ended low, so we claim a benefit of validation selection for HKG only.
+
+\begin{table*}[t]
+\centering
+\caption{Refinements and a Validation-Selected T-Norm: $\Delta$MRR [95\% CI] Splits Positive}
+\label{tab:ref}
+\footnotesize
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}llll@{}}
+\toprule
+Comparison & Het.\ CtD & Het.\ DpS & HKG\\
+\midrule
+\multicolumn{4}{@{}l}{\emph{Added to DNFR (refined minus DNFR)}}\\
+R1 overlap & $-.004$ [$-.024$,$+.016$] 2/3 & $-.006$ [$-.010$,$-.002$] 3/10 & $-.012$ [$-.018$,$-.007$] 1/10\\
+R2 discrete & $-.014$ [$-.038$,$+.010$] 1/3 & $-.001$ [$-.006$,$+.005$] 4/10 & $+.001$ [$-.003$,$+.004$] 5/10\eqv\\
+R3 inf.\ content & $-.001$ [$-.026$,$+.022$] 1/3 & $-.007$ [$-.014$,$+.000$] 1/3 & $-.046$ [$-.054$,$-.037$] 2/10\\
+R4 annealing & $+.001$ [$-.009$,$+.009$] 7/10 & $+.013$ [$+.008$,$+.018$] 9/10 & $+.007$ [$+.002$,$+.011$] 7/10\\
+R1 to product & -- & $+.019$ [$+.009$,$+.028$] 2/3 & $-.038$ [$-.045$,$-.032$] 1/10\\
+\multicolumn{4}{@{}l}{\emph{Combined}}\\
+R1--R4 vs.\ DNFR & $-.023$ [$-.036$,$-.010$] 2/10 & $-.020$ [$-.025$,$-.015$] 0/10\dag & $+.005$ [$+.000$,$+.010$] 7/10\\
+\multicolumn{4}{@{}l}{\emph{Fixed $p$ selected on validation}}\\
+vs.\ DNFR & $+.004$ [$-.006$,$+.013$] 6/10 & $+.012$ [$+.008$,$+.017$] 8/10 & $+.014$ [$+.009$,$+.018$] 9/10\\
+vs.\ product & $+.001$ [$-.007$,$+.008$] 3/10\eqv & $+.016$ [$+.011$,$+.020$] 5/10 & $+.019$ [$+.014$,$+.025$] 9/10\dag\\
+\bottomrule
+\end{tabular}
+\\[2pt]\parbox{\textwidth}{\footnotesize Leave-one-out results from DNFR + R1--R4 are in Supplementary Tables S1--S4 and Fig.~S3.}
+\end{table*}
+
+\subsection{Is the t-norm parameter identified? (RQ3)}
+\label{sec:ident}
+\emph{Restarts.} Without the penalty, restarts ended in different places at similar accuracy: on HKG, from $-2,-1,-0.1$ and $0.5$, at medians of $-3.51$, $-2.17$, $-0.46$ and $0.91$, moving away from the start in both directions. Neither an unbounded parameterization (HKG: median $-3.21$ from $-2$, $-0.46$ from $-0.1$, $0.95$ from $0.5$) nor 400 epochs without early stopping made $p$ converge (Supplementary Tables S6 and S11). Per-metapath values from different starts were weakly correlated (median Spearman 0.44 on DpS).
+
+\emph{Converged profiles} (Fig.~\ref{fig:profile}). The large chain spreads came mostly from single chains that settled in a poorer basin at every $p$: on HKG the two best chains agreed within $0.08\times10^{-3}$ nat at 46 of 48 grid points, and on DpS within $0.10\times10^{-3}$ nat at 16 of 18 points on splits 0 and 2 (Table S21). On these resolved profiles the loss located $p$ within a split, but loosely. On HKG the points within the threshold $\chi^2_{0.95,1}/(2N)=0.65\times10^{-3}$ nat were $[-0.5,-0.25]$ on split 1, $\{0.5\}$ on split 2 and, on split 0, two disjoint ranges, $p\le-2.5$ and $0.1$ to $0.25$, separated by a ridge near $p=-0.25$ that rose $5.1\times10^{-3}$ nat; on DpS they were $[-20,-10]$ and $[-5,-1]$. On DpS split 1 the two best chains disagreed by more than the profile varied, so that profile could not be resolved. Across splits the minimizer moved (HKG 0.1, $-0.25$ and 0.5; DpS $-20$ and $-2$), which is sampling variability of a weakly curved objective rather than flatness within a split. Single-metapath profiles on DpS were resolved and one-sided: for the metapath carrying 57\% of the evidence the loss rose by $2.6\times10^{-3}$ nat from $p=-5$ to the product, with validation MRR varying by 0.005; for the one carrying 33\%, by $1.0\times10^{-3}$ nat, with validation MRR varying by 0.001 (Table S22).
+
+\emph{Loss versus held-out accuracy.} On HKG, validation MRR at the converged fits peaked at $p=-1.5$, $-2$ and $-1.5$, where the training loss lay 1.2, 1.9 and $5.2\times10^{-3}$ nat above its minimum, outside the threshold on every split; test MRR at the selected value exceeded that of the product by $+0.014$, $+0.008$ and $+0.016$. The data carry information about $p$ that the training objective barely registers: the softmax loss averages over all candidates, whereas MRR depends on the order of the few top-ranked ones. The \lt{} t-norm, which lost 0.080 from the default initialization because every path starts at zero strength (Proposition~\ref{prop:family}), reached 0.312, 0.333 and 0.290 when started from the converged product (Table S18).
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.95\textwidth]{fig2_profile_envelope.png}
+\caption{Converged profiles over a fixed shared t-norm parameter $p$, three splits each. (A) HKG and (B) Hetionet disease--symptom: training loss minus its minimum over the grid ($\times10^{-3}$ nat) for the lowest-loss chain at each $p$; the shaded band spans all warm-start chains at that $p$, and open markers flag points where the two best chains differ by more than $10^{-4}$ nat. The grey band is the profile-likelihood threshold $\chi^2_{0.95,1}/(2N)$. (C) Validation MRR of the same fits, minus its maximum. All other parameters were fitted by L-BFGS to convergence. Dashed lines mark the Hamacher product ($p=-1$), the product ($p=0$) and the \lt{} t-norm ($p=1$).}
+\label{fig:profile}
+\end{figure*}
+
+\subsection{What the drug-repurposing evidence rests on (RQ1)}
+On random splits of CtD, the 33 metapaths that contain the treats relation (for example compound--resembles--compound--treats--disease) carried 99\% of DNFR's evidence for its correct top-10 predictions, against 0.5\% for metapaths through a gene the compound targets. Without them (Table~\ref{tab:ctd}B), DNFR fell from 0.599 to 0.289, the product from 0.602 to 0.281 and DWPC-LR from 0.594 to 0.235. When every indication of a test disease was held out, all methods fell to about twice chance (panel A). Trained without the treats metapaths, the product and DWPC-LR reached 0.273 and 0.196 for held-out diseases (panel D), about six times chance: known indications act as a shortcut that raises random-split accuracy and lowers accuracy for new diseases. Held-out compounds kept most of their accuracy (panel E), presumably through similar compounds and pharmacologic classes. This holds for every path method, fuzzy or not.
+
+\begin{table*}[t]
+\centering
+\caption{Hetionet CtD in Harder Settings: MRR, Hits@10 and $\Delta$MRR [95\% CI]}
+\label{tab:ctd}
+\footnotesize
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}lllll@{}}
+\toprule
+Method & Random & Harder & H@10 & $\Delta$MRR, splits\\
+\midrule
+\multicolumn{5}{@{}l}{\emph{A. Disease-centered split; $\Delta$ vs.\ product}}\\
+DNFR & .599 & .079$^4$ & .144 & $+.003$ [$-.005$,$+.011$] 2/4\\
+Product & .602 & .078 & .178 & --\\
+DNFR, no degree terms & .437 & .103$^4$ & .268 & $+.028$ [$+.011$,$+.044$] 4/4\\
+DWPC-LR & .594 & .084 & .204 & $+.006$ [$-.002$,$+.013$] 5/10\\
+Popularity & .205 & .010 & .000 & $-.067$ [$-.077$,$-.058$] 0/10\dag\\
+Random ranker & .041 & .041 & .075 & --\\
+\multicolumn{5}{@{}l}{\emph{B. Random split without treats metapaths; $\Delta$ vs.\ with them}}\\
+DNFR & .599 & .289 & -- & $-.310$ [$-.343$,$-.277$] 0/10\dag\\
+Product & .602 & .281 & -- & $-.321$ [$-.353$,$-.289$] 0/10\dag\\
+DWPC-LR & .594 & .235 & -- & $-.360$ [$-.389$,$-.329$] 0/10\dag\\
+\multicolumn{5}{@{}l}{\emph{D. Disease-centered without treats metapaths; $\Delta$ vs.\ with them}}\\
+Product & .078 & .273 & .503 & $+.195$ [$+.176$,$+.215$] 10/10\dag\\
+DWPC-LR & .084 & .196 & .406 & $+.113$ [$+.097$,$+.129$] 10/10\dag\\
+\multicolumn{5}{@{}l}{\emph{E. Compound-centered split; $\Delta$ vs.\ product}}\\
+Product & .602 & .568 & .770 & --\\
+DWPC-LR & .594 & .555 & .761 & $-.014$ [$-.029$,$+.003$] 5/10\\
+Popularity & .205 & .210 & .461 & $-.358$ [$-.389$,$-.330$] 0/10\dag\\
+\bottomrule
+\end{tabular}
+\\[2pt]\parbox{\textwidth}{\footnotesize Ten splits unless marked (superscript). Full table, including panel C (also without palliates) and the completion baselines: Supplementary Table S25.}
+\end{table*}
+
+\subsection{Explanations (RQ4)}
+Explanations were less concise than a single chain: on DpS a correct pair was supported by a median of 222 paths, 4 of which carried half of the evidence (Table~\ref{tab:expl}). Deleting the three leading paths left 40\% of correct top-10 predictions in the top 10, and deleting random paths with the same total share left 34\%: within a pair an additive score depends on how much evidence is removed rather than on which paths carry it. At the level of facts the picture is clearer. Summed path shares credited the leading fact with 45\%, 25\% and 28\% of the evidence on the three tasks; its exact Shapley value was 16\%, 12\% and 9\%, and both criteria picked the same leading fact for 95\%, 91\% and 100\% of pairs. Removing that fact from the graph left 85\%, 60\% and 76\% of correct top-10 predictions in the top 10, against 100\%, 99\% and 99\% for a random fact on the same paths. The linear non-negative DWPC, exactly attributable by Proposition~\ref{prop:shap}, was as faithful (57\% against 99\% on DpS). Exact, non-negative attribution to facts is therefore a property of additive models with non-negative terms, not an advantage of fuzzy composition. On CtD the leading metapath was associative (pharmacologic classes, similar compounds or diseases) for 100\% of correct top-10 predictions. In a pilot clinical assessment of 50 correct disease--symptom predictions (Supplementary Sections S6.2, S7 and S8.7), every relation on a path agreed with biomedical knowledge for 53\% of paths on Hetionet and 60\% on HKG, and a physician's usefulness ratings separated correct from incorrect predictions only weakly (AUC 0.67, 95\% CI 0.49--0.83).
+
+\begin{table}[t]
+\centering
+\caption{Path and Fact-Level Explanations (Seed-0 Split)}
+\label{tab:expl}
+\scriptsize
+\setlength{\tabcolsep}{2pt}
+\begin{tabular}{@{}llll@{}}
+\toprule
+ & CtD & DpS & HKG\\
+\midrule
+Paths per pair (median); covering 50\% & 522; 5 & 222; 4 & 103; 6\\
+Leading fact: summed path shares / Shapley & 45\% / 16\% & 25\% / 12\% & 28\% / 9\%\\
+Same leading fact by both criteria & 95\% & 91\% & 100\%\\
+Facts covering 50\% of Shapley attribution & 7 & 6 & 12\\
+\multicolumn{4}{@{}l}{\emph{Top-10 hits that stay in the top 10 after deletion}}\\
+3 leading / 3 random paths & 83\% / 100\% & 40\% / 100\% & 69\% / 98\%\\
+Share-matched random paths & 81\% & 34\% & 66\%\\
+DNFR: leading / random fact & 85\% / 100\% & 60\% / 99\% & 76\% / 99\%\\
+DWPC-LR: leading / random fact & 87\% / 100\% & 55\% / 99\% & 82\% / 96\%\\
+Linear DWPC $\ge0$: leading / random fact & -- & 57\% / 99\% & 82\% / 96\%\\
+\bottomrule
+\end{tabular}
+\\[2pt]\parbox{\columnwidth}{\scriptsize Full table: Supplementary Table S26; path examples: Table S19.}
+\end{table}
+
+\subsection{Generality check: a TSK neuro-fuzzy classifier}
+\label{sec:tsk}
+To see whether the pattern is specific to path reasoning, we applied Procedure~1 to a standard zero-order TSK classifier with six rules, Gaussian memberships initialized by $k$-means, normalized firing and a softmax output, trained by Adam on cross-entropy with an L2 penalty ($10^{-3}$) and validation early stopping. Rule firing used one shared parameter of either the Schweizer--Sklar family ($p\in(-5,0]$, product at $p=0$) or the Hamacher family $H_\lambda(x,y)=xy/(\lambda+(1-\lambda)(x+y-xy))$ ($\lambda>0$, product at $\lambda=1$), both strict, so Proposition~\ref{prop:iso} applies to both. We used three datasets bundled with scikit-learn (iris; wine and breast cancer reduced to five principal components), five stratified 70/15/15 splits each, three restarts, frozen memberships, and converged profiles over a grid of the parameter (seven values of $p$ from $-5$ to $0$; six values of $\lambda$ from 0.25 to 8) with twelve independent fits per point refined by L-BFGS, after a first run with four (Table~\ref{tab:tsk}). At $\lambda=0$ every fit on wine failed numerically, so that value is excluded.
+
+The learned parameter depended on where it started. Schweizer--Sklar runs started at $p_0=-3$ ended at medians of $-4.33$, $-4.04$ and $-0.10$ on the three datasets and runs started at $-0.1$ at about $0$; Hamacher runs started at 0.1, 1.5 and 6 ended at medians of 0.65, 21.75 and 45.67 on iris, with single runs reaching values above 1000. Against the product, learning the parameter changed test cross-entropy by amounts of both signs ($-0.057$ to $+0.055$ on average). The converged profiles were wide: on wine the Hamacher profile varied by less than $10^{-5}$ nat over $\lambda\in[0.25,8]$ on all five splits, with 29 of 30 points resolved, which is the redundancy of Proposition~\ref{prop:iso} in its clearest form; on iris and wine 3 to 7 grid values lay within the threshold $\chi^2_{0.95,1}/(2N)$ for both families. Tripling the fits per point from four to twelve raised the resolved points only from 18 to 27 of 105 for Schweizer--Sklar and from 38 to 41 of 90 for Hamacher; the best two of twelve fits still differed by up to 0.033 nat, so the loss has several basins at every value of the parameter, and more starts do not remove them. On breast cancer the Schweizer--Sklar sets narrowed to one to three values, but none of their points was resolved and the minimizer alternated between $-0.5$ and the product across splits, so by Procedure~1 these profiles do not identify $p$. Validation cross-entropy preferred a different value from the training loss in 12 of 15 Schweizer--Sklar and 14 of 15 Hamacher profiles. Freezing the memberships separated the two families: the Schweizer--Sklar $p$ then drifted only from $-0.1$ to between $-0.008$ and $-0.001$, with test cross-entropy changing by less than 0.001, whereas the Hamacher $\lambda$ moved to values between 1.2 and 904 and changed test cross-entropy by $-0.091$ to $+0.131$, as the operator did in DNFR with frozen memberships. A learned t-norm was thus no better identified in a conventional neuro-fuzzy classifier than in the path reasoner, for either family.
+
+\begin{table*}[t]
+\centering
+\caption{TSK Classifier, Five Splits per Dataset: Learned Parameter and Converged Profiles (SS: Schweizer--Sklar $p\in[-5,0]$; Ham.: Hamacher $\lambda\in[0.25,8]$)}
+\label{tab:tsk}
+\footnotesize
+\setlength{\tabcolsep}{2.6pt}
+\begin{tabular}{@{}lllllll@{}}
+\toprule
+ & \multicolumn{2}{c}{Iris ($N=105$; thr.\ .0183)} & \multicolumn{2}{c}{Wine ($N=124$; thr.\ .0155)} & \multicolumn{2}{c}{Breast cancer ($N=398$; thr.\ .0048)}\\
+ & SS & Ham. & SS & Ham. & SS & Ham.\\
+\midrule
+Median learned value, by start & $-4.33/-.02/-.00$ & $.65/21.8/45.7$ & $-4.04/-.03/-.00$ & $.72/8.1/26.3$ & $-.10/-.00/-.01$ & $1.37/6.2/17.6$\\
+Learned $-$ product, test CE & $-.057$ (2/5) & $-.048$ (2/5) & $+.055$ (5/5) & $+.042$ (4/5) & $-.020$ (2/5) & $-.034$ (1/5)\\
+Frozen memberships: learned value & $-.008$ to $-.001$ & 19.5 to 904 & $-.001$ & 2.1 to 7.1 & $-.008$ to $-.002$ & 1.2 to 1.9\\
+Profile range of training loss & .007--.037 & .0005--.011 & .0002--.004 & $<10^{-5}$ (5/5) & .011--.025 & .0015--.011\\
+Grid points within threshold & 3--7 of 7 & 6 of 6 & 7 of 7 & 6 of 6 & 1--3 of 7 & 4--6 of 6\\
+Points resolved ($<10^{-4}$) & 0--3 of 7 & 0--6 of 6 & 3--7 of 7 & 5--6 of 6 & 0 of 7 & 0--1 of 6\\
+Validation minimizer differs & 4/5 & 5/5 & 4/5 & 5/5 & 4/5 & 4/5\\
+\bottomrule
+\end{tabular}
+\\[2pt]\parbox{\textwidth}{\scriptsize Starts: SS $p_0=-3/-1/-0.1$; Hamacher $\lambda_0=0.1/1.5/6$. CE: cross-entropy. Threshold $\chi^2_{0.95,1}/(2N)$ in nat. Profile rows: twelve fits per grid point. Code and per-split results: repository folder \texttt{tsk\_generality/}.}
+\end{table*}
+
+\subsection{Positive control: a TSK teacher with a known t-norm}
+\label{sec:control}
+Wide profiles could mean that the data carry little information about the operator or that Procedure~1 lacks power. To separate the two, we generated data from a TSK teacher whose parameter is known: three inputs drawn from $\mathcal{N}(0,1.2^2)$, four rules with Gaussian memberships (centers drawn from the same distribution, width 0.7), consequents drawn from $\mathcal{N}(0,3^2)$ for three classes, and labels sampled from the teacher's softmax output, with $p_{\text{true}}=-3$ or the product. A student of the same form, with the penalty, grid and fitting of Section~\ref{sec:tsk}, had its memberships either fixed at the teacher's (\emph{oracle}) or learned from a $k$-means start (\emph{learned}); five teachers per setting, $N=3000$ or $300$ training samples, and two (oracle) or six (learned) fits per grid point (Table~\ref{tab:control}).
+
+With $N=3000$ the procedure recovered what the teacher had built in. For $p_{\text{true}}=-3$ the product lay outside the threshold set in all ten profiles; the set held two to four grid values and contained $-3$ in four of five oracle and three of five learned profiles, the others lying at $-2$ to $-1$. For a product teacher the oracle set was $\{0\}$ in five of five profiles, and the learned set contained 0 in four of five, with at most three values. Learning the memberships shrank the profile range from 0.010--0.081 to 0.003--0.033 nat, as Proposition~\ref{prop:iso} predicts. Gradient learning was less reliable than the profile: with learned memberships 4 of 15 runs toward $p_{\text{true}}=-3$ ended within 0.13 of the product, although every profile excluded it.
+
+With $N=300$, close to the benchmark sizes, the same teacher produced the pattern of Table~\ref{tab:tsk}. Oracle sets widened to five to seven of the seven grid values; with learned memberships only 1 of 35 points was resolved, three profiles of five excluded the product, one placed its whole set at the product, and every run started at $p_0=-0.1$ stayed within 0.27 of the product. The wide, poorly resolved benchmark profiles are therefore what Procedure~1 reports when a non-product operator is present but the sample is small: they measure the information in the data, not a failure of the protocol, and the unresolved points flag the profiles that should not be read.
+
+\begin{table*}[t]
+\centering
+\caption{Positive Control for the Schweizer--Sklar Family: TSK Teacher With Known Parameter, Five Teachers per Setting}
+\label{tab:control}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+ & \multicolumn{4}{c}{$N=3000$} & \multicolumn{2}{c}{$N=300$}\\
+$p_{\text{true}}$ & \multicolumn{2}{c}{$-3$} & \multicolumn{2}{c}{0 (product)} & \multicolumn{2}{c}{$-3$}\\
+Memberships & oracle & learned & oracle & learned & oracle & learned\\
+\midrule
+Product outside set & 5/5 & 5/5 & -- & -- & 4/5 & 3/5\\
+True value in set & 4/5 & 3/5 & 5/5 & 4/5 & 5/5 & 4/5\\
+Grid values in set & 2--4 & 2 & 1 & 1--3 & 5--7 & 1--5\\
+Points resolved & 35/35 & 14/35 & 35/35 & 15/35 & 35/35 & 1/35\\
+Profile range (nat) & .010--.081 & .003--.033 & .015--.086 & .004--.024 & .004--.089 & .012--.031\\
+Median learned $p$ & $-3.6/-3.6/-3.2$ & $-3.7/-4.0/-2.9$ & $-.01/-.01/-.01$ & $-.02/-.01/-.03$ & $-4.6/-2.3/-1.1$ & $-4.6/-1.8/-.06$\\
+\bottomrule
+\end{tabular}
+\\[2pt]\parbox{\textwidth}{\scriptsize Set: grid values of $p$ within $\chi^2_{0.95,1}/(2N)$ of the profile minimum (grid $-5,-3,-2,-1,-0.5,-0.25,0$). Starts $p_0=-3/-1/-0.1$. Code: \texttt{tsk\_generality/synth\_control.py}.}
+\end{table*}
+
+We repeated the control for the Hamacher family, with $\lambda_{\text{true}}=4$ or the product ($\lambda=1$) and the grid $\lambda\in\{0.25,0.5,1,2,4,8\}$ (Table~\ref{tab:controlH}). With memberships fixed at the teacher's, the profile recovered the operator from 3000 samples: the set contained the true value in all ten profiles, held one or two grid values and excluded the product whenever $\lambda_{\text{true}}=4$, and gradient learning ended at medians of 4.0 to 4.9. With learned memberships it did not, even from 3000 samples. The profile range fell to 0.0007--0.011 nat, and for a product teacher four of five sets excluded the product while their minimizers moved between 0.25 and 8 from one teacher to the next. Here the information is lost to the memberships, as Proposition~\ref{prop:iso} allows for every strict Archimedean t-norm, not to the sample size. Only steps 1 and 4 of Procedure~1, the frozen-membership comparison and the moving minimizer, reveal this case; the threshold set alone would have misled.
+
+\begin{table*}[t]
+\centering
+\caption{Positive Control for the Hamacher Family: TSK Teacher With Known $\lambda$, Five Teachers per Setting}
+\label{tab:controlH}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+ & \multicolumn{4}{c}{$N=3000$} & \multicolumn{2}{c}{$N=300$}\\
+$\lambda_{\text{true}}$ & \multicolumn{2}{c}{4} & \multicolumn{2}{c}{1 (product)} & \multicolumn{2}{c}{4}\\
+Memberships & oracle & learned & oracle & learned & oracle & learned\\
+\midrule
+Product outside set & 5/5 & 5/5 & -- & -- & 4/5 & 4/5\\
+True value in set & 5/5 & 4/5 & 5/5 & 1/5 & 5/5 & 2/5\\
+Grid values in set & 1--2 & 1--5 & 1--2 & 2--4 & 2--4 & 1--4\\
+Points resolved & 30/30 & 15/30 & 30/30 & 19/30 & 30/30 & 1/30\\
+Profile range (nat) & .010--.059 & .0007--.011 & .003--.030 & .001--.004 & .018--.077 & .010--.031\\
+Median learned $\lambda$ & 4.0/4.9/4.9 & 0.77/6.3/6.4 & 1.05/1.06/1.07 & 0.97/0.97/1.6 & 8.2/7.0/9.3 & 0.20/4.6/904\\
+\bottomrule
+\end{tabular}
+\\[2pt]\parbox{\textwidth}{\scriptsize Set: grid values of $\lambda$ within $\chi^2_{0.95,1}/(2N)$ of the profile minimum. Starts $\lambda_0=0.1/1.5/6$. Teacher, student, fitting and threshold as in Table~\ref{tab:control}.}
+\end{table*}
+
+\subsection{Computational cost}
+Each epoch costs time linear in the number of enumerated paths, which the two-pass accumulation bounds in memory by the largest metapath. With early stopping, one DNFR run took about 190 s on Hetionet DpS, 727 s on PrimeKG and 90 s on HKG, and about 267 s on CtD splits run without a competing job (Supplementary Table S14), after a one-off path enumeration; DWPC-LR took 1.0, 15.5, 0.4 and 8.6 s on the same path sets. Overlap-aware aggregation (R1) nearly tripled the time per run on HKG (262 s). The interpretability of DNFR is therefore paid for in computation as well as in accuracy.
+
+\section{Discussion}
+\subsection{Why the training objective does not fix the t-norm}
+Two mechanisms, neither specific to DNFR, make the loss insensitive to the operator. The first is structural. By Proposition~\ref{prop:iso}, a Schweizer--Sklar t-norm with $p<0$ is the product of reparameterized memberships, so a model that learns its memberships can imitate much of what the operator does; the frozen-membership experiment shows the operator regaining influence as soon as that freedom is removed. Rutkowski and Cpa{\l}ka's observation that weights and t-norm parameters both scale rule strength \cite{rutkowski2003} is the same redundancy seen from the rule side. The second is the surrogate: a softmax loss averages over all candidates, while the ranking metric depends on the order of the few top candidates. On HKG the data did carry information about $p$, visible in validation MRR, which the training loss barely registered. The relaxed discrete choice of R2 did not help, which suggests that the difficulty lies in what the objective sees rather than in the continuity of the parameter. The positive control adds a third factor, sample size: a teacher with $p=-3$ was identified, against the product, from 3000 samples but not from 300, and gradient learning missed it in 4 of 15 runs even when the profile did not (Section~\ref{sec:control}). For the Hamacher family the control isolated the structural factor as well: with fixed memberships $\lambda$ was recovered from 3000 samples, with learned memberships it was not. The negative result is thus a measured one. It does not say that t-norm parameters can never be learned; it says that on these tasks and sample sizes the data do not determine them, and Procedure~1 is the test that tells the two situations apart.
+
+\subsection{Implications for neuro-fuzzy system design}
+First, before a learned operator is reported or interpreted, check its identifiability with Procedure~1 (Section~\ref{sec:protocol}); its cost is a few dozen extra fits, small compared with the experiments it qualifies. When a profile is wide, a teacher with a known operator at the same sample size, as in Section~\ref{sec:control}, shows whether any operator could have been identified. Where they disagree, select the operator on validation data as a hyperparameter, preferably among a few non-nilpotent t-norms, since nilpotent ones can start with no gradient (Proposition~\ref{prop:family}). Second, the disjunction across paths deserves more attention than the conjunction along them: on the three tasks where it was tested, noisy-OR over all paths beat the strongest path by 0.08 to 0.10 MRR, while the choice of t-norm moved MRR by at most a few hundredths. Third, exact attributions follow from additivity with non-negative terms (Proposition~\ref{prop:shap}), so a fuzzy model should not claim them as a fuzzy advantage over a non-negative linear model. Fourth, on curated graphs, test what the evidence rests on before claiming multi-relational reasoning: ablate the metapaths through the target relation and use entity-centered splits.
+
+\subsection{Limitations}\label{sec:limits}
+With ten splits, corrected 90\% intervals still extend to about $\pm0.015$, so equivalence within $\pm0.01$ was rarely attainable, and differences of 0.02 to 0.04 with a constant sign were often inconclusive. PrimeKG, with two splits, is descriptive. The converged profiles cover the two disease--symptom tasks, with a shared $p$ and two single metapaths, and three small benchmark datasets for the TSK classifier with two t-norm families, many of whose profiles were poorly resolved; on drug repurposing we rely on restarts, the unbounded parameterization and frozen memberships. In DNFR we learned only the Schweizer--Sklar family and the probabilistic-sum aggregation, and in the TSK check also the Hamacher family; other families (Frank, Dombi) or a learned t-conorm may behave differently, although Proposition~\ref{prop:iso} applies to every strict Archimedean t-norm. Recent fuzzy knowledge graph models in this journal \cite{zhang2023fuzzyrdf,an2024fewshot,wang2025multihop} address embedding, temporal and event graphs rather than path-based link prediction, so we did not run them as baselines. Proposition~\ref{prop:iso} covers $p<0$; in the nilpotent range the operator is not isomorphic to the product, and there our evidence is empirical. Experiments ran on a two-core CPU, so NBFNet was compact. A BioPathNet pilot on one GPU (its authors' PrimeKG settings, our splits and ranking) finished two of ten HKG splits: MRR 0.363 and 0.379, against 0.320 and 0.341 for DNFR and 0.358 and 0.385 for Soft-Impute. Two splits cannot meet our decision rule, so it is not in Table~\ref{tab:mrr}; other BioPathNet tasks and TxGNN were not run (scripts in the repository). These GNNs bear on the accuracy comparison (RQ1), where DNFR is already matched by degree-weighted path counts, and not on identifiability (RQ3), which concerns a parameter inside one model and was tested on the model itself, on a TSK classifier and on a teacher with a known operator; a stronger competitor would lower DNFR's rank without changing what its t-norm parameter can be learned from. The clinical assessment is an unregistered pilot; its two raters are not authors but know the author. The edge weights of HKG were estimated by Rotmensch et al. from all records, a form of leakage that our splits cannot remove, probably small. Scores are rankings, not calibrated probabilities.
+
+\section{Conclusion}
+A learned t-norm parameter in a neuro-fuzzy path reasoner, and in a conventional TSK classifier, was not determined by its training objective in any way that would justify interpreting it. For non-positive Schweizer--Sklar parameters the operator is the product in disguise, learned memberships absorb most of its effect, the converged loss located the parameter only loosely and differently across splits, and held-out accuracy preferred other values than the loss did. On three medical link-prediction tasks with ten splits each, the accuracy came from noisy-OR aggregation and hub discounting; degree-weighted path counts were at least as accurate, and the exact fact-level attribution belongs to additive models with non-negative terms rather than to fuzzy composition. On synthetic data with a known operator the same profiles recovered it once the sample was large enough and, for the Hamacher family, the memberships were fixed, so the negative findings measure the information in the data rather than a blind spot of the procedure. We recommend that learned operators in neuro-fuzzy systems be checked for identifiability and selected on held-out data, and that effort go to aggregation, membership design and tests of what the evidence rests on.
+
+\section*{Data and Code Availability}
+Hetionet v1.0 is available from its GitHub repository and PrimeKG from Harvard Dataverse (doi:10.7910/DVN/IXA7BM). The parsed HKG, per-query ranks of every method on every split, trained models, path explanations, anonymized clinical rating sheets and the statistics files from which every number in this paper is taken are deposited at Zenodo (concept DOI 10.5281/zenodo.23879352; this paper corresponds to release v8.1-tfs). Code and tests are available under the MIT licence at https://github.com/Bangth2026/dnfr-medical-kg, including a script that checks every number in the manuscript and supplement against the result files, and BioPathNet and TxGNN scripts for our splits.
+
+\section*{Acknowledgment}
+The author thanks the two clinical raters, a doctoral candidate in clinical psychology and Dr Do Kim Phuc (Pham Ngoc Thach University of Medicine, Ho Chi Minh City). The analysis code was written, and the experiments run, with the help of Claude (Anthropic) under the author's direction, and Claude was used to draft, shorten and edit the text; the author specified the models, protocols and analyses, checked every reported result against the released result files, and takes full responsibility for the content. The author re-ran three models on the first split of HKG from a clean clone in a fresh environment and reproduced the released test MRR to four decimals; the larger tasks were not re-run independently of the AI system. The study used only public, de-identified or aggregate data, and the patient records underlying HKG \cite{rotmensch2017,johnson2023} were not accessed. This research received no specific grant.
+
+\begin{thebibliography}{99}
+\bibitem{zadeh1965} L. A. Zadeh, ``Fuzzy sets,'' \emph{Inf. Control}, vol. 8, no. 3, pp. 338--353, 1965, doi: 10.1016/S0019-9958(65)90241-X.
+\bibitem{klement2000} E. P. Klement, R. Mesiar, and E. Pap, \emph{Triangular Norms}. Dordrecht, The Netherlands: Kluwer, 2000, doi: 10.1007/978-94-015-9540-7.
+\bibitem{batyrshin1999} I. Batyrshin and O. Kaynak, ``Parametric classes of generalized conjunction and disjunction operations for fuzzy modeling,'' \emph{IEEE Trans. Fuzzy Syst.}, vol. 7, no. 5, pp. 586--596, Oct. 1999, doi: 10.1109/91.797981.
+\bibitem{rutkowski2003} L. Rutkowski and K. Cpa{\l}ka, ``Flexible neuro-fuzzy systems,'' \emph{IEEE Trans. Neural Netw.}, vol. 14, no. 3, pp. 554--574, May 2003, doi: 10.1109/TNN.2003.811698.
+\bibitem{rutkowski2005} L. Rutkowski and K. Cpa{\l}ka, ``Designing and learning of adjustable quasi-triangular norms with applications to neuro-fuzzy systems,'' \emph{IEEE Trans. Fuzzy Syst.}, vol. 13, no. 1, pp. 140--151, Feb. 2005, doi: 10.1109/TFUZZ.2004.836069.
+\bibitem{jang1993} J.-S. R. Jang, ``ANFIS: Adaptive-network-based fuzzy inference system,'' \emph{IEEE Trans. Syst., Man, Cybern.}, vol. 23, no. 3, pp. 665--685, 1993, doi: 10.1109/21.256541.
+\bibitem{gacto2011} M. J. Gacto, R. Alcal\'a, and F. Herrera, ``Interpretability of linguistic fuzzy rule-based systems: An overview of interpretability measures,'' \emph{Inf. Sci.}, vol. 181, no. 20, pp. 4340--4360, 2011, doi: 10.1016/j.ins.2011.02.021.
+\bibitem{wu2020mbgd} D. Wu, Y. Yuan, J. Huang, and Y. Tan, ``Optimize TSK fuzzy systems for regression problems: Minibatch gradient descent with regularization, DropRule, and AdaBound (MBGD-RDA),'' \emph{IEEE Trans. Fuzzy Syst.}, vol. 28, no. 5, pp. 1003--1015, May 2020, doi: 10.1109/TFUZZ.2019.2958559.
+\bibitem{li2025wavtsk} Z. Li, Y.-F. Chen, J. Yu, and M. Zhang, ``WavTSK: An interpretable fuzzy network with learnable wavelet-based feature extraction for motor imagery EEG decoding,'' \emph{IEEE Trans. Fuzzy Syst.}, vol. 33, no. 12, pp. 4431--4442, 2025, doi: 10.1109/TFUZZ.2025.3623122.
+\bibitem{zhou2026artmap} P. Zhou, Z. Wang, E.-H. Kim, Z. Fu, Q. Wu, and W. Pedrycz, ``Differentiable softmin-driven self-organizing fuzzy ARTMAP via unified end-to-end learning,'' \emph{IEEE Trans. Fuzzy Syst.}, vol. 34, no. 10, pp. 3127--3142, 2026, doi: 10.1109/TFUZZ.2026.3710814.
+\bibitem{raue2009} A. Raue \emph{et al.}, ``Structural and practical identifiability analysis of partially observed dynamical models by exploiting the profile likelihood,'' \emph{Bioinformatics}, vol. 25, no. 15, pp. 1923--1929, 2009, doi: 10.1093/bioinformatics/btp358.
+\bibitem{mendel2021xai} J. M. Mendel and P. P. Bonissone, ``Critical thinking about explainable AI (XAI) for rule-based fuzzy systems,'' \emph{IEEE Trans. Fuzzy Syst.}, vol. 29, no. 12, pp. 3579--3593, Dec. 2021, doi: 10.1109/TFUZZ.2021.3079503.
+\bibitem{himmelstein2017} D. S. Himmelstein \emph{et al.}, ``Systematic integration of biomedical knowledge prioritizes drugs for repurposing,'' \emph{eLife}, vol. 6, Art. no. e26726, 2017, doi: 10.7554/eLife.26726.
+\bibitem{meilicke2019} C. Meilicke, M. W. Chekol, D. Ruffinelli, and H. Stuckenschmidt, ``Anytime bottom-up rule learning for knowledge graph completion,'' in \emph{Proc. 28th Int. Joint Conf. Artif. Intell. (IJCAI)}, 2019, pp. 3137--3143, doi: 10.24963/ijcai.2019/435.
+\bibitem{yang2017} F. Yang, Z. Yang, and W. W. Cohen, ``Differentiable learning of logical rules for knowledge base reasoning,'' in \emph{Proc. Adv. Neural Inf. Process. Syst. (NIPS)}, vol. 30, 2017, pp. 2319--2328.
+\bibitem{das2018} R. Das \emph{et al.}, ``Go for a walk and arrive at the answer: Reasoning over paths in knowledge bases using reinforcement learning,'' in \emph{Proc. Int. Conf. Learn. Represent. (ICLR)}, 2018.
+\bibitem{hu2026biopathnet} E. Y. Hu \emph{et al.}, ``Enhancing link prediction in biomedical knowledge graphs with BioPathNet,'' \emph{Nat. Biomed. Eng.}, vol. 10, no. 8, pp. 1747--1769, 2026, doi: 10.1038/s41551-025-01598-z.
+\bibitem{amann2020} J. Amann, A. Blasimme, E. Vayena, D. Frey, and V. I. Madai, ``Explainability for artificial intelligence in healthcare: A multidisciplinary perspective,'' \emph{BMC Med. Inform. Decis. Mak.}, vol. 20, Art. no. 310, 2020, doi: 10.1186/s12911-020-01332-6.
+\bibitem{zhang2023fuzzyrdf} X. Zhang and Z. Ma, ``Fuzzy RDF knowledge graph embeddings through vector space model,'' \emph{IEEE Trans. Fuzzy Syst.}, vol. 31, no. 3, pp. 835--844, Mar. 2023, doi: 10.1109/TFUZZ.2022.3190633.
+\bibitem{an2024fewshot} X. An, L. Bai, L. Zhou, and J. Song, ``Few-shot fuzzy temporal knowledge graph completion via fuzzy semantics and dynamic attention network,'' \emph{IEEE Trans. Fuzzy Syst.}, vol. 32, no. 11, pp. 6329--6339, Nov. 2024, doi: 10.1109/TFUZZ.2024.3447003.
+\bibitem{wang2025multihop} C. Wang, L. Yan, and Z. Ma, ``Multihop fuzzy event knowledge graph reasoning with event soft logical rules guidance,'' \emph{IEEE Trans. Fuzzy Syst.}, vol. 33, no. 12, pp. 4384--4393, Dec. 2025, doi: 10.1109/TFUZZ.2025.3619113.
+\bibitem{zhu2022gnnqe} Z. Zhu, M. Galkin, Z. Zhang, and J. Tang, ``Neural-symbolic models for logical queries on knowledge graphs,'' in \emph{Proc. 39th Int. Conf. Mach. Learn. (ICML)}, PMLR vol. 162, 2022, pp. 27454--27478.
+\bibitem{chen2022fuzzqe} X. Chen, Z. Hu, and Y. Sun, ``Fuzzy logic based logical query answering on knowledge graphs,'' in \emph{Proc. AAAI Conf. Artif. Intell.}, vol. 36, no. 4, 2022, doi: 10.1609/aaai.v36i4.20310.
+\bibitem{sanchez1979} E. Sanchez, ``Inverses of fuzzy relations. Application to possibility distributions and medical diagnosis,'' \emph{Fuzzy Sets Syst.}, vol. 2, no. 1, pp. 75--86, 1979, doi: 10.1016/0165-0114(79)90017-4.
+\bibitem{vankrieken2022} E. van Krieken, E. Acar, and F. van Harmelen, ``Analyzing differentiable fuzzy logic operators,'' \emph{Artif. Intell.}, vol. 302, Art. no. 103602, 2022, doi: 10.1016/j.artint.2021.103602.
+\bibitem{giannini2023} F. Giannini, M. Diligenti, M. Maggini, M. Gori, and G. Marra, ``T-norms driven loss functions for machine learning,'' \emph{Appl. Intell.}, vol. 53, pp. 18775--18789, 2023, doi: 10.1007/s10489-022-04383-6.
+\bibitem{badreddine2022} S. Badreddine, A. d'Avila Garcez, L. Serafini, and M. Spranger, ``Logic tensor networks,'' \emph{Artif. Intell.}, vol. 303, Art. no. 103649, 2022, doi: 10.1016/j.artint.2021.103649.
+\bibitem{riegel2020} R. Riegel \emph{et al.}, ``Logical neural networks,'' 2020, \emph{arXiv:2006.13155}.
+\bibitem{jang2017} E. Jang, S. Gu, and B. Poole, ``Categorical reparameterization with Gumbel-softmax,'' in \emph{Proc. Int. Conf. Learn. Represent. (ICLR)}, 2017.
+\bibitem{lao2010} N. Lao and W. W. Cohen, ``Relational retrieval using a combination of path-constrained random walks,'' \emph{Mach. Learn.}, vol. 81, pp. 53--67, 2010, doi: 10.1007/s10994-010-5205-8.
+\bibitem{sadeghian2019} A. Sadeghian, M. Armandpour, P. Ding, and D. Z. Wang, ``DRUM: End-to-end differentiable rule mining on knowledge graphs,'' in \emph{Proc. Adv. Neural Inf. Process. Syst. (NeurIPS)}, vol. 32, 2019.
+\bibitem{liu2020} Y. Liu, M. Hildebrandt, M. Joblin, M. Ringsquandl, and V. Tresp, ``Integrating logical rules into neural multi-hop reasoning for drug repurposing,'' in \emph{ICML Workshop Graph Represent. Learn. Beyond (GRL+)}, 2020, \emph{arXiv:2007.05292}.
+\bibitem{zhu2021nbfnet} Z. Zhu, Z. Zhang, L.-P. Xhonneux, and J. Tang, ``Neural Bellman-Ford networks: A general graph neural network framework for link prediction,'' in \emph{Proc. Adv. Neural Inf. Process. Syst. (NeurIPS)}, vol. 34, 2021.
+\bibitem{chen2019ukg} X. Chen, M. Chen, W. Shi, Y. Sun, and C. Zaniolo, ``Embedding uncertain knowledge graphs,'' in \emph{Proc. AAAI Conf. Artif. Intell.}, vol. 33, 2019, pp. 3363--3370, doi: 10.1609/aaai.v33i01.33013363.
+\bibitem{bonner2022} S. Bonner, U. Kirik, O. Engkvist, J. Tang, and I. P. Barrett, ``Implications of topological imbalance for representation learning on biomedical knowledge graphs,'' \emph{Brief. Bioinform.}, vol. 23, no. 5, Art. no. bbac279, 2022, doi: 10.1093/bib/bbac279.
+\bibitem{zietz2024} M. Zietz \emph{et al.}, ``The probability of edge existence due to node degree: A baseline for network-based predictions,'' \emph{GigaScience}, vol. 13, Art. no. giae001, 2024, doi: 10.1093/gigascience/giae001.
+\bibitem{kim2023} S. Kim \emph{et al.}, ``Revisiting machine-learning based drug repurposing: Drug indications are not a right prediction target,'' in \emph{Proc. Conf. Health, Inference, Learn. (CHIL)}, PMLR vol. 209, 2023, pp. 100--116.
+\bibitem{briere2025} G. Bri\`ere, T. Stosskopf, B. Loire, and A. Baudot, ``Benchmarking the impact of data leakage on the performance of knowledge graph embedding models for biomedical link prediction,'' \emph{bioRxiv}, 2025, doi: 10.1101/2025.01.23.634511.
+\bibitem{resnik1995} P. Resnik, ``Using information content to evaluate semantic similarity in a taxonomy,'' in \emph{Proc. 14th Int. Joint Conf. Artif. Intell. (IJCAI)}, 1995, pp. 448--453.
+\bibitem{rotmensch2017} M. Rotmensch, Y. Halpern, A. Tlimat, S. Horng, and D. Sontag, ``Learning a health knowledge graph from electronic medical records,'' \emph{Sci. Rep.}, vol. 7, Art. no. 5994, 2017, doi: 10.1038/s41598-017-05778-z.
+\bibitem{chandak2023} P. Chandak, K. Huang, and M. Zitnik, ``Building a knowledge graph to enable precision medicine,'' \emph{Sci. Data}, vol. 10, Art. no. 67, 2023, doi: 10.1038/s41597-023-01960-3.
+\bibitem{mazumder2010} R. Mazumder, T. Hastie, and R. Tibshirani, ``Spectral regularization algorithms for learning large incomplete matrices,'' \emph{J. Mach. Learn. Res.}, vol. 11, pp. 2287--2322, 2010.
+\bibitem{huang2024txgnn} K. Huang \emph{et al.}, ``A foundation model for clinician-centered drug repurposing,'' \emph{Nat. Med.}, vol. 30, pp. 3601--3613, 2024, doi: 10.1038/s41591-024-03233-x.
+\bibitem{nadeau2003} C. Nadeau and Y. Bengio, ``Inference for the generalization error,'' \emph{Mach. Learn.}, vol. 52, pp. 239--281, 2003, doi: 10.1023/A:1024068626366.
+\bibitem{holm1979} S. Holm, ``A simple sequentially rejective multiple test procedure,'' \emph{Scand. J. Stat.}, vol. 6, pp. 65--70, 1979.
+\bibitem{johnson2023} A. E. W. Johnson \emph{et al.}, ``MIMIC-IV, a freely accessible electronic health record dataset,'' \emph{Sci. Data}, vol. 10, Art. no. 1, 2023, doi: 10.1038/s41597-022-01899-x.
+\end{thebibliography}
+
+\end{document}
