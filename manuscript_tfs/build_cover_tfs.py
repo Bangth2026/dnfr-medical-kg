@@ -35,7 +35,7 @@ P("Declarations. The manuscript is original, has not been published, and is not 
   "journal. The sole author approved the submission. The study used only public, de-identified or aggregate data and "
   "required no ethics approval. The author declares no competing interests and received no specific funding. "
   "Code, tests and all result files are public (https://github.com/Bangth2026/dnfr-medical-kg; Zenodo concept DOI "
-  "10.5281/zenodo.23879352). As required by IEEE policy, the use of an AI system (Claude, Anthropic) to write and run "
+  "10.5281/zenodo.23879352, release v8.1-tfs). As required by IEEE policy, the use of an AI system (Claude, Anthropic) to write and run "
   "analysis code under the author’s direction and to draft and edit text is disclosed in the Acknowledgment; the "
   "author checked every reported result against the released files and takes full responsibility for the content.")
 P("Thank you for considering this submission.")
