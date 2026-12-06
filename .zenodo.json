@@ -7,11 +7,6 @@
       "name": "Truong, Hai Bang",
       "orcid": "0000-0001-5094-3128",
       "affiliation": "Saigon International University"
-    },
-    {
-      "name": "Phan Thi, Van An",
-      "orcid": "0009-0005-4135-5689",
-      "affiliation": "VNU University of Education, Vietnam National University, Hanoi"
     }
   ],
   "license": "MIT",
@@ -46,5 +41,13 @@
     }
   ],
   "version": "v8.1-tfs",
-  "access_right": "open"
+  "access_right": "open",
+  "contributors": [
+    {
+      "name": "Phan Thi, Van An",
+      "orcid": "0009-0005-4135-5689",
+      "affiliation": "VNU University of Education, Vietnam National University, Hanoi",
+      "type": "DataCollector"
+    }
+  ]
 }

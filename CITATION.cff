@@ -12,10 +12,6 @@ authors:
     given-names: Hai Bang
     orcid: "https://orcid.org/0000-0001-5094-3128"
     affiliation: "Faculty of Engineering and Computer Science, Saigon International University, Ho Chi Minh City, Vietnam"
-  - family-names: Phan Thi
-    given-names: Van An
-    orcid: "https://orcid.org/0009-0005-4135-5689"
-    affiliation: "VNU University of Education, Vietnam National University, Hanoi, Vietnam"
 keywords:
   - knowledge graph
   - neuro-fuzzy reasoning
