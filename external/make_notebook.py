@@ -61,8 +61,7 @@ if r.returncode != 0:
     print('Không có bản dựng sẵn; biên dịch torch_scatter...')
     !pip install -q ninja && MAX_JOBS=4 pip install --no-build-isolation torch_scatter
 !pip install -q easydict pyyaml decorator lmdb rdkit ogb ninja jinja2 fair-esm tqdm
-!pip download -q --no-deps torchdrug==0.2.1 -d /tmp/td && pip install -q --no-deps --ignore-requires-python /tmp/td/torchdrug-0.2.1-py3-none-any.whl
-!python external/patch_torchdrug.py   # vá các lỗi tương thích của torchdrug 0.2.1 với torch/RDKit mới
+!python external/install_torchdrug.py   # torchdrug 0.2.1 + các bản vá tương thích với Python 3.13, torch, RDKit mới
 !test -d /content/biopathnet || git clone -q https://github.com/emyyue/biopathnet /content/biopathnet
 import torch_scatter, torchdrug; print('torch_scatter', torch_scatter.__version__, '| torchdrug', torchdrug.__version__)
 """)
