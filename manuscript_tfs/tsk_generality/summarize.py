@@ -4,7 +4,7 @@ STARTS = ["-3.0", "-1.0", "-0.1"] if PRE == "res" else ["0.1", "1.5", "6.0"]
 from scipy.stats import spearmanr
 rows = {}
 for name in ["iris", "wine", "breast_cancer"]:
-    try: R = json.load(open(f"/home/claude/tsk/{PRE}_{name}.json"))
+    try: R = json.load(open(f"./{PRE}_{name}.json"))
     except FileNotFoundError: continue
     S = {"n": len(R), "N_train": R[0]["N_train"], "threshold": R[0]["threshold"]}
     # restarts
@@ -30,7 +30,7 @@ for name in ["iris", "wine", "breast_cancer"]:
                      "max_gap": float(gaps.max()), "test_acc_range": float(np.ptp([v["test_acc"] for v in r["profile"].values()]))})
     S["profiles"] = prof
     rows[name] = S
-json.dump(rows, open(f"/home/claude/tsk/summary_{PRE}.json", "w"), indent=1)
+json.dump(rows, open(f"./summary_{PRE}.json", "w"), indent=1)
 for k, S in rows.items():
     print("==", k, "n=", S["n"], "N=", S["N_train"], "thr=%.4f" % S["threshold"])
     for p0 in STARTS: print("  p_final from", p0, np.round(S["p_final_" + p0], 2))

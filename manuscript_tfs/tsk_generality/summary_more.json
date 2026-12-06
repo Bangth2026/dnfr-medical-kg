@@ -1,0 +1,593 @@
+{
+ "ss_iris": [
+  {
+   "seed": 0,
+   "range": 0.036908828694920515,
+   "argmin": -0.5,
+   "within": [
+    -2.0,
+    -0.5,
+    -0.25
+   ],
+   "n_within": 3,
+   "val_argmin": -5.0,
+   "val_differs": true,
+   "resolved": 1,
+   "resolved_1e3": 2,
+   "n_grid": 7,
+   "max_gap": 0.032578836804353944
+  },
+  {
+   "seed": 1,
+   "range": 0.02527657780388423,
+   "argmin": -1.0,
+   "within": [
+    -3.0,
+    -1.0,
+    -0.5,
+    -0.25,
+    0.0
+   ],
+   "n_within": 5,
+   "val_argmin": -2.0,
+   "val_differs": true,
+   "resolved": 0,
+   "resolved_1e3": 4,
+   "n_grid": 7,
+   "max_gap": 0.01289862014673765
+  },
+  {
+   "seed": 2,
+   "range": 0.019697390178700175,
+   "argmin": 0.0,
+   "within": [
+    -5.0,
+    -3.0,
+    -1.0,
+    -0.5,
+    -0.25,
+    0.0
+   ],
+   "n_within": 6,
+   "val_argmin": -0.5,
+   "val_differs": true,
+   "resolved": 0,
+   "resolved_1e3": 1,
+   "n_grid": 7,
+   "max_gap": 0.024057455402711383
+  },
+  {
+   "seed": 3,
+   "range": 0.010990527787047455,
+   "argmin": -0.25,
+   "within": [
+    -5.0,
+    -3.0,
+    -2.0,
+    -1.0,
+    -0.5,
+    -0.25,
+    0.0
+   ],
+   "n_within": 7,
+   "val_argmin": -2.0,
+   "val_differs": true,
+   "resolved": 0,
+   "resolved_1e3": 3,
+   "n_grid": 7,
+   "max_gap": 0.010882840522387194
+  },
+  {
+   "seed": 4,
+   "range": 0.00741578109713302,
+   "argmin": 0.0,
+   "within": [
+    -5.0,
+    -3.0,
+    -2.0,
+    -1.0,
+    -0.5,
+    -0.25,
+    0.0
+   ],
+   "n_within": 7,
+   "val_argmin": 0.0,
+   "val_differs": false,
+   "resolved": 3,
+   "resolved_1e3": 7,
+   "n_grid": 7,
+   "max_gap": 0.0008493983048768194
+  }
+ ],
+ "ss_wine": [
+  {
+   "seed": 0,
+   "range": 0.0005378923439959132,
+   "argmin": -0.5,
+   "within": [
+    -5.0,
+    -3.0,
+    -2.0,
+    -1.0,
+    -0.5,
+    -0.25,
+    0.0
+   ],
+   "n_within": 7,
+   "val_argmin": -1.0,
+   "val_differs": true,
+   "resolved": 4,
+   "resolved_1e3": 7,
+   "n_grid": 7,
+   "max_gap": 0.0006110013137729658
+  },
+  {
+   "seed": 1,
+   "range": 0.00429974590724308,
+   "argmin": 0.0,
+   "within": [
+    -5.0,
+    -3.0,
+    -2.0,
+    -1.0,
+    -0.5,
+    -0.25,
+    0.0
+   ],
+   "n_within": 7,
+   "val_argmin": -0.25,
+   "val_differs": true,
+   "resolved": 4,
+   "resolved_1e3": 6,
+   "n_grid": 7,
+   "max_gap": 0.0032561742664376364
+  },
+  {
+   "seed": 2,
+   "range": 0.00430552056886057,
+   "argmin": -1.0,
+   "within": [
+    -5.0,
+    -3.0,
+    -2.0,
+    -1.0,
+    -0.5,
+    -0.25,
+    0.0
+   ],
+   "n_within": 7,
+   "val_argmin": -2.0,
+   "val_differs": true,
+   "resolved": 5,
+   "resolved_1e3": 5,
+   "n_grid": 7,
+   "max_gap": 0.004118490638629124
+  },
+  {
+   "seed": 3,
+   "range": 0.0003369584909762094,
+   "argmin": 0.0,
+   "within": [
+    -5.0,
+    -3.0,
+    -2.0,
+    -1.0,
+    -0.5,
+    -0.25,
+    0.0
+   ],
+   "n_within": 7,
+   "val_argmin": -5.0,
+   "val_differs": true,
+   "resolved": 3,
+   "resolved_1e3": 7,
+   "n_grid": 7,
+   "max_gap": 0.00023450087476132447
+  },
+  {
+   "seed": 4,
+   "range": 0.000208964836749162,
+   "argmin": -0.5,
+   "within": [
+    -5.0,
+    -3.0,
+    -2.0,
+    -1.0,
+    -0.5,
+    -0.25,
+    0.0
+   ],
+   "n_within": 7,
+   "val_argmin": -0.5,
+   "val_differs": false,
+   "resolved": 7,
+   "resolved_1e3": 7,
+   "n_grid": 7,
+   "max_gap": 9.782539332567342e-05
+  }
+ ],
+ "ss_breast_cancer": [
+  {
+   "seed": 0,
+   "range": 0.02535395812743968,
+   "argmin": 0.0,
+   "within": [
+    0.0
+   ],
+   "n_within": 1,
+   "val_argmin": -2.0,
+   "val_differs": true,
+   "resolved": 0,
+   "resolved_1e3": 2,
+   "n_grid": 7,
+   "max_gap": 0.008360208034759703
+  },
+  {
+   "seed": 1,
+   "range": 0.016098111041669853,
+   "argmin": -0.5,
+   "within": [
+    -0.5
+   ],
+   "n_within": 1,
+   "val_argmin": -3.0,
+   "val_differs": true,
+   "resolved": 0,
+   "resolved_1e3": 1,
+   "n_grid": 7,
+   "max_gap": 0.005659032530501505
+  },
+  {
+   "seed": 2,
+   "range": 0.020438103163403623,
+   "argmin": 0.0,
+   "within": [
+    -1.0,
+    0.0
+   ],
+   "n_within": 2,
+   "val_argmin": 0.0,
+   "val_differs": false,
+   "resolved": 0,
+   "resolved_1e3": 2,
+   "n_grid": 7,
+   "max_gap": 0.010449276132884905
+  },
+  {
+   "seed": 3,
+   "range": 0.011161964589874396,
+   "argmin": -0.5,
+   "within": [
+    -2.0,
+    -0.5,
+    0.0
+   ],
+   "n_within": 3,
+   "val_argmin": 0.0,
+   "val_differs": true,
+   "resolved": 0,
+   "resolved_1e3": 1,
+   "n_grid": 7,
+   "max_gap": 0.006860145994058778
+  },
+  {
+   "seed": 4,
+   "range": 0.019861699813632547,
+   "argmin": 0.0,
+   "within": [
+    -0.5,
+    0.0
+   ],
+   "n_within": 2,
+   "val_argmin": -2.0,
+   "val_differs": true,
+   "resolved": 0,
+   "resolved_1e3": 3,
+   "n_grid": 7,
+   "max_gap": 0.007323203998359298
+  }
+ ],
+ "hamacher_iris": [
+  {
+   "seed": 0,
+   "range": 0.009973467129289176,
+   "argmin": 8.0,
+   "within": [
+    0.25,
+    0.5,
+    1.0,
+    2.0,
+    4.0,
+    8.0
+   ],
+   "n_within": 6,
+   "val_argmin": 0.5,
+   "val_differs": true,
+   "resolved": 1,
+   "resolved_1e3": 2,
+   "n_grid": 6,
+   "max_gap": 0.029854076262358267
+  },
+  {
+   "seed": 1,
+   "range": 0.004849066372351177,
+   "argmin": 4.0,
+   "within": [
+    0.25,
+    0.5,
+    1.0,
+    2.0,
+    4.0,
+    8.0
+   ],
+   "n_within": 6,
+   "val_argmin": 0.25,
+   "val_differs": true,
+   "resolved": 0,
+   "resolved_1e3": 1,
+   "n_grid": 6,
+   "max_gap": 0.004883400470059335
+  },
+  {
+   "seed": 2,
+   "range": 0.011303322870330298,
+   "argmin": 8.0,
+   "within": [
+    0.25,
+    0.5,
+    1.0,
+    2.0,
+    4.0,
+    8.0
+   ],
+   "n_within": 6,
+   "val_argmin": 0.25,
+   "val_differs": true,
+   "resolved": 0,
+   "resolved_1e3": 1,
+   "n_grid": 6,
+   "max_gap": 0.010764415509477501
+  },
+  {
+   "seed": 3,
+   "range": 0.0004570973494460451,
+   "argmin": 4.0,
+   "within": [
+    0.25,
+    0.5,
+    1.0,
+    2.0,
+    4.0,
+    8.0
+   ],
+   "n_within": 6,
+   "val_argmin": 0.25,
+   "val_differs": true,
+   "resolved": 6,
+   "resolved_1e3": 6,
+   "n_grid": 6,
+   "max_gap": 7.763219518491793e-05
+  },
+  {
+   "seed": 4,
+   "range": 0.0015395908866455837,
+   "argmin": 8.0,
+   "within": [
+    0.25,
+    0.5,
+    1.0,
+    2.0,
+    4.0,
+    8.0
+   ],
+   "n_within": 6,
+   "val_argmin": 0.25,
+   "val_differs": true,
+   "resolved": 4,
+   "resolved_1e3": 6,
+   "n_grid": 6,
+   "max_gap": 0.00017931920607627827
+  }
+ ],
+ "hamacher_wine": [
+  {
+   "seed": 0,
+   "range": 9.088802484152891e-06,
+   "argmin": 8.0,
+   "within": [
+    0.25,
+    0.5,
+    1.0,
+    2.0,
+    4.0,
+    8.0
+   ],
+   "n_within": 6,
+   "val_argmin": 4.0,
+   "val_differs": true,
+   "resolved": 6,
+   "resolved_1e3": 6,
+   "n_grid": 6,
+   "max_gap": 2.7138888671202066e-06
+  },
+  {
+   "seed": 1,
+   "range": 6.2910705066754335e-06,
+   "argmin": 4.0,
+   "within": [
+    0.25,
+    0.5,
+    1.0,
+    2.0,
+    4.0,
+    8.0
+   ],
+   "n_within": 6,
+   "val_argmin": 2.0,
+   "val_differs": true,
+   "resolved": 6,
+   "resolved_1e3": 6,
+   "n_grid": 6,
+   "max_gap": 5.718937336286756e-06
+  },
+  {
+   "seed": 2,
+   "range": 4.973372505427676e-06,
+   "argmin": 8.0,
+   "within": [
+    0.25,
+    0.5,
+    1.0,
+    2.0,
+    4.0,
+    8.0
+   ],
+   "n_within": 6,
+   "val_argmin": 0.5,
+   "val_differs": true,
+   "resolved": 6,
+   "resolved_1e3": 6,
+   "n_grid": 6,
+   "max_gap": 1.4203321454381301e-06
+  },
+  {
+   "seed": 3,
+   "range": 2.392327050328158e-06,
+   "argmin": 8.0,
+   "within": [
+    0.25,
+    0.5,
+    1.0,
+    2.0,
+    4.0,
+    8.0
+   ],
+   "n_within": 6,
+   "val_argmin": 0.25,
+   "val_differs": true,
+   "resolved": 6,
+   "resolved_1e3": 6,
+   "n_grid": 6,
+   "max_gap": 1.1455303295104802e-06
+  },
+  {
+   "seed": 4,
+   "range": 2.197847021524757e-06,
+   "argmin": 0.25,
+   "within": [
+    0.25,
+    0.5,
+    1.0,
+    2.0,
+    4.0,
+    8.0
+   ],
+   "n_within": 6,
+   "val_argmin": 2.0,
+   "val_differs": true,
+   "resolved": 5,
+   "resolved_1e3": 5,
+   "n_grid": 6,
+   "max_gap": 0.004239793452345805
+  }
+ ],
+ "hamacher_breast_cancer": [
+  {
+   "seed": 0,
+   "range": 0.005575069971658922,
+   "argmin": 1.0,
+   "within": [
+    0.25,
+    0.5,
+    1.0,
+    4.0,
+    8.0
+   ],
+   "n_within": 5,
+   "val_argmin": 0.25,
+   "val_differs": true,
+   "resolved": 0,
+   "resolved_1e3": 3,
+   "n_grid": 6,
+   "max_gap": 0.0022119327560627053
+  },
+  {
+   "seed": 1,
+   "range": 0.011182470926530769,
+   "argmin": 0.5,
+   "within": [
+    0.25,
+    0.5,
+    4.0,
+    8.0
+   ],
+   "n_within": 4,
+   "val_argmin": 2.0,
+   "val_differs": true,
+   "resolved": 0,
+   "resolved_1e3": 2,
+   "n_grid": 6,
+   "max_gap": 0.00656948578050446
+  },
+  {
+   "seed": 2,
+   "range": 0.004562577505155457,
+   "argmin": 8.0,
+   "within": [
+    0.25,
+    0.5,
+    1.0,
+    2.0,
+    4.0,
+    8.0
+   ],
+   "n_within": 6,
+   "val_argmin": 8.0,
+   "val_differs": false,
+   "resolved": 0,
+   "resolved_1e3": 1,
+   "n_grid": 6,
+   "max_gap": 0.010879646374270718
+  },
+  {
+   "seed": 3,
+   "range": 0.004670401650051732,
+   "argmin": 0.25,
+   "within": [
+    0.25,
+    0.5,
+    1.0,
+    2.0,
+    4.0,
+    8.0
+   ],
+   "n_within": 6,
+   "val_argmin": 4.0,
+   "val_differs": true,
+   "resolved": 0,
+   "resolved_1e3": 2,
+   "n_grid": 6,
+   "max_gap": 0.004662076060442062
+  },
+  {
+   "seed": 4,
+   "range": 0.0014802593178345758,
+   "argmin": 4.0,
+   "within": [
+    0.25,
+    0.5,
+    1.0,
+    2.0,
+    4.0,
+    8.0
+   ],
+   "n_within": 6,
+   "val_argmin": 8.0,
+   "val_differs": true,
+   "resolved": 1,
+   "resolved_1e3": 6,
+   "n_grid": 6,
+   "max_gap": 0.0003804740959569147
+  }
+ ]
+}

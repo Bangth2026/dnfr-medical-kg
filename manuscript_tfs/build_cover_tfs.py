@@ -19,12 +19,14 @@ P("Neuro-fuzzy systems routinely learn the parameter of a t-norm family together
   "(restarts, converged profiles reported with the disagreement between optimisation chains, single-parameter "
   "profiles and comparison with held-out accuracy) on three medical link-prediction tasks with ten random splits "
   "each and one pre-specified decision rule for difference and equivalence, and on a standard Takagi\u2013Sugeno\u2013Kang "
-  "classifier with Schweizer\u2013Sklar and Hamacher t-norms.")
+  "classifier with Schweizer\u2013Sklar and Hamacher t-norms. A positive control with a TSK teacher of known "
+  "t-norm shows that the procedure has power: it excluded the product from 3000 samples and returned wide, "
+  "unresolved profiles from 300, close to the benchmark sizes.")
 P("The findings bear directly on the design of neuro-fuzzy systems. The probabilistic-sum aggregation of evidence "
   "and the membership design carried the accuracy; a learned t-norm gave no consistent gain over the fixed product; "
   "the converged training loss located the t-norm parameter only within wide or disjoint intervals that moved between "
   "splits and missed the value preferred by held-out accuracy; and selecting the operator on validation data helped "
-  "where learning it did not. We report these mostly negative results as they are, with every number generated from "
+  "where learning it did not. The positive control shows that these results measure the information in the data rather than a blind spot of the procedure. We report them as they are, with every number generated from "
   "released result files, because they qualify a common practice in the field.")
 P("The manuscript cites the work published in this journal on which it builds, including parametric conjunction "
   "operators, adjustable quasi-triangular norms, gradient training of TSK systems, explainability of rule-based "
